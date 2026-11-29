@@ -142,7 +142,7 @@ public class LocalImageServices implements ImageService {
     }
 
     private boolean isValidWebP(byte[] bytes) {
-        if (bytes.length < 16) {
+        if (bytes.length < 25) {
             return false;
         }
         if (!matchesAscii(bytes, 0, "RIFF") || !matchesAscii(bytes, 8, "WEBP")) {
@@ -152,20 +152,93 @@ public class LocalImageServices implements ImageService {
         if (declaredRiffSize != bytes.length - 8L) {
             return false;
         }
-        boolean hasValidFourCc = matchesAscii(bytes, 12, "VP8 ")
-                || matchesAscii(bytes, 12, "VP8L")
-                || matchesAscii(bytes, 12, "VP8X");
-        if (!hasValidFourCc) {
-            return false;
-        }
-        if (bytes.length == 16) {
-            return true;
-        }
-        if (bytes.length < 20) {
-            return false;
-        }
         long firstChunkSize = readUnsignedLittleEndianInt(bytes, 16);
-        return firstChunkSize <= bytes.length - 20L;
+        long paddedFirstChunkSize = firstChunkSize + (firstChunkSize & 1L);
+        if (firstChunkSize <= 0 || paddedFirstChunkSize > bytes.length - 20L) {
+            return false;
+        }
+
+        if (matchesAscii(bytes, 12, "VP8 ")) {
+            return paddedFirstChunkSize == bytes.length - 20L
+                    && isValidVp8Bitstream(bytes, 20, firstChunkSize);
+        }
+        if (matchesAscii(bytes, 12, "VP8L")) {
+            return paddedFirstChunkSize == bytes.length - 20L
+                    && isValidVp8lBitstream(bytes, 20, firstChunkSize);
+        }
+        if (matchesAscii(bytes, 12, "VP8X")) {
+            return isValidVp8xContainer(bytes, firstChunkSize);
+        }
+        return false;
+    }
+
+    private boolean isValidVp8Bitstream(byte[] bytes, int payloadOffset, long chunkSize) {
+        if (chunkSize < 10 || bytes.length < payloadOffset + 10) {
+            return false;
+        }
+        // RFC 6386: bit 0 of frame tag must be 0 (keyframe) and bytes 3..5 must be 0x9D 0x01 0x2A
+        if ((bytes[payloadOffset] & 0x01) != 0) {
+            return false;
+        }
+        if ((bytes[payloadOffset + 3] & 0xFF) != 0x9D
+                || (bytes[payloadOffset + 4] & 0xFF) != 0x01
+                || (bytes[payloadOffset + 5] & 0xFF) != 0x2A) {
+            return false;
+        }
+        int width = ((bytes[payloadOffset + 6] & 0xFF) | ((bytes[payloadOffset + 7] & 0xFF) << 8)) & 0x3FFF;
+        int height = ((bytes[payloadOffset + 8] & 0xFF) | ((bytes[payloadOffset + 9] & 0xFF) << 8)) & 0x3FFF;
+        return width > 0 && height > 0;
+    }
+
+    private boolean isValidVp8lBitstream(byte[] bytes, int payloadOffset, long chunkSize) {
+        if (chunkSize < 5 || bytes.length < payloadOffset + 5) {
+            return false;
+        }
+        // RFC 9649: signature byte 0x2F and 3-bit version (MSB of byte 4) must be 0
+        return (bytes[payloadOffset] & 0xFF) == 0x2F
+                && (bytes[payloadOffset + 4] & 0xE0) == 0;
+    }
+
+    private boolean isValidVp8xContainer(byte[] bytes, long vp8xChunkSize) {
+        if (vp8xChunkSize != 10 || bytes.length < 38) {
+            return false;
+        }
+        // Reserved bits in flags byte (bits 7, 6, 0) and reserved 24-bit field must be 0
+        if ((bytes[20] & 0xC1) != 0 || bytes[21] != 0 || bytes[22] != 0 || bytes[23] != 0) {
+            return false;
+        }
+
+        int offset = 30;
+        boolean hasValidImageChunk = false;
+        while (offset < bytes.length) {
+            if (offset + 8 > bytes.length) {
+                return false;
+            }
+            long chunkSize = readUnsignedLittleEndianInt(bytes, offset + 4);
+            long paddedSize = chunkSize + (chunkSize & 1L);
+            if (chunkSize == 0 || paddedSize > bytes.length - (offset + 8L)) {
+                return false;
+            }
+            int payloadOffset = offset + 8;
+            if (matchesAscii(bytes, offset, "VP8 ")) {
+                if (!isValidVp8Bitstream(bytes, payloadOffset, chunkSize)) {
+                    return false;
+                }
+                hasValidImageChunk = true;
+            } else if (matchesAscii(bytes, offset, "VP8L")) {
+                if (!isValidVp8lBitstream(bytes, payloadOffset, chunkSize)) {
+                    return false;
+                }
+                hasValidImageChunk = true;
+            } else if (matchesAscii(bytes, offset, "ANIM")) {
+                if (chunkSize != 6) {
+                    return false;
+                }
+                hasValidImageChunk = true;
+            }
+            offset = (int) (payloadOffset + paddedSize);
+        }
+        return hasValidImageChunk;
     }
 
     private long readUnsignedLittleEndianInt(byte[] bytes, int offset) {

@@ -45,7 +45,7 @@ public class SecurityConfig {
                                 "/admin_producto", "/admin_producto/**",
                                 "/api/admin_user", "/api/admin_user/**",
                                 "/swagger-ui.html", "/swagger-ui/**",
-                                "/v3/api-docs", "/v3/api-docs/**"
+                                "/v3/api-docs", "/v3/api-docs.yaml", "/v3/api-docs/**"
                         ).hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/products/**").hasAuthority("ADMIN")
                         .requestMatchers("/user").hasAuthority("USER")

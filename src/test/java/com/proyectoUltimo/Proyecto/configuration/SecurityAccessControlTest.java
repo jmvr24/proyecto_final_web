@@ -136,6 +136,7 @@ class SecurityAccessControlTest {
         mockMvc.perform(delete("/api/products/1").with(user(regular)).with(csrf())).andExpect(status().isForbidden());
         mockMvc.perform(get("/swagger-ui/index.html").with(user(regular))).andExpect(status().isForbidden());
         mockMvc.perform(get("/v3/api-docs").with(user(regular))).andExpect(status().isForbidden());
+        mockMvc.perform(get("/v3/api-docs.yaml").with(user(regular))).andExpect(status().isForbidden());
     }
 
     @Test

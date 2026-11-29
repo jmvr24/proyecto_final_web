@@ -51,13 +51,57 @@ class LocalImageServicesTest {
     @Test
     void savesValidMinimalWebpImageWithUuidFilenameInsideUploadDirectory() throws IOException {
         LocalImageServices service = new LocalImageServices(tempDir.toString());
-        byte[] webpBytes = createValidMinimalWebpBytes("VP8 ");
-        MockMultipartFile file = new MockMultipartFile(
-                "imagen", "dish.webp", "image/webp", webpBytes);
+        byte[] vp8lBytes = createValidVp8lWebpBytes();
+        MockMultipartFile vp8lFile = new MockMultipartFile(
+                "imagen", "dish-lossless.webp", "image/webp", vp8lBytes);
 
-        String url = service.save(file);
+        String vp8lUrl = service.save(vp8lFile);
+        assertSavedImageUrlAndContent(vp8lUrl, ".webp", vp8lBytes);
 
-        assertSavedImageUrlAndContent(url, ".webp", webpBytes);
+        byte[] vp8Bytes = createValidVp8WebpBytes();
+        MockMultipartFile vp8File = new MockMultipartFile(
+                "imagen", "dish-lossy.webp", "image/webp", vp8Bytes);
+
+        String vp8Url = service.save(vp8File);
+        assertSavedImageUrlAndContent(vp8Url, ".webp", vp8Bytes);
+    }
+
+    @Test
+    void rejectsTruncatedAndSpoofedScriptWebpPayloadsWithoutWritingAnyFile() throws IOException {
+        LocalImageServices service = new LocalImageServices(tempDir.toString());
+
+        byte[] truncated16ByteWebp = new byte[] {
+                'R', 'I', 'F', 'F',
+                0x08, 0x00, 0x00, 0x00,
+                'W', 'E', 'B', 'P',
+                'V', 'P', '8', ' '
+        };
+        MockMultipartFile truncatedFile = new MockMultipartFile(
+                "imagen", "truncated.webp", "image/webp", truncated16ByteWebp);
+
+        assertThatThrownBy(() -> service.save(truncatedFile))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Formato de imagen no permitido");
+
+        byte[] scriptBody = "<script>alert(1)</script>".getBytes(StandardCharsets.UTF_8);
+        byte[] spoofedWebp = new byte[20 + scriptBody.length + (scriptBody.length & 1)];
+        int riffSize = spoofedWebp.length - 8;
+        spoofedWebp[0] = 'R'; spoofedWebp[1] = 'I'; spoofedWebp[2] = 'F'; spoofedWebp[3] = 'F';
+        spoofedWebp[4] = (byte) (riffSize & 0xFF);
+        spoofedWebp[5] = (byte) ((riffSize >> 8) & 0xFF);
+        spoofedWebp[8] = 'W'; spoofedWebp[9] = 'E'; spoofedWebp[10] = 'B'; spoofedWebp[11] = 'P';
+        spoofedWebp[12] = 'V'; spoofedWebp[13] = 'P'; spoofedWebp[14] = '8'; spoofedWebp[15] = ' ';
+        spoofedWebp[16] = (byte) (scriptBody.length & 0xFF);
+        System.arraycopy(scriptBody, 0, spoofedWebp, 20, scriptBody.length);
+
+        MockMultipartFile spoofedFile = new MockMultipartFile(
+                "imagen", "xss.webp", "image/webp", spoofedWebp);
+
+        assertThatThrownBy(() -> service.save(spoofedFile))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Formato de imagen no permitido");
+
+        assertUploadDirectoryEmpty();
     }
 
     @Test
@@ -191,15 +235,30 @@ class LocalImageServicesTest {
         return outputStream.toByteArray();
     }
 
-    private byte[] createValidMinimalWebpBytes(String fourCc) {
-        byte[] fourCcBytes = fourCc.getBytes(StandardCharsets.US_ASCII);
+    private byte[] createValidVp8lWebpBytes() {
+        // Minimal valid 1x1 VP8L WebP container (RIFF size = 26, VP8L chunk size = 13 + 1 pad byte)
         return new byte[] {
                 'R', 'I', 'F', 'F',
-                0x10, 0x00, 0x00, 0x00,
+                0x1A, 0x00, 0x00, 0x00,
                 'W', 'E', 'B', 'P',
-                fourCcBytes[0], fourCcBytes[1], fourCcBytes[2], fourCcBytes[3],
-                0x04, 0x00, 0x00, 0x00,
-                0x00, 0x00, 0x00, 0x00
+                'V', 'P', '8', 'L',
+                0x0D, 0x00, 0x00, 0x00,
+                0x2F, 0x00, 0x00, 0x00, 0x00,
+                0x07, 0x10, 0x11, 0x11, (byte) 0x88, (byte) 0x88, (byte) 0xFE, 0x07, 0x00
+        };
+    }
+
+    private byte[] createValidVp8WebpBytes() {
+        // Minimal valid 1x1 VP8 keyframe container (RIFF size = 22, VP8 chunk size = 10)
+        return new byte[] {
+                'R', 'I', 'F', 'F',
+                0x16, 0x00, 0x00, 0x00,
+                'W', 'E', 'B', 'P',
+                'V', 'P', '8', ' ',
+                0x0A, 0x00, 0x00, 0x00,
+                0x10, 0x00, 0x00,
+                (byte) 0x9D, 0x01, 0x2A,
+                0x01, 0x00, 0x01, 0x00
         };
     }
 

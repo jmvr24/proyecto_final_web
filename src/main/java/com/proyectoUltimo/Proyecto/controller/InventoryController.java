@@ -4,6 +4,7 @@ import com.proyectoUltimo.Proyecto.model.Product;
 import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  */
 @Controller
 @RequestMapping("/admin_producto/inventario")  // Ruta base para las operaciones de inventario
+@PreAuthorize("hasAuthority('ADMIN')")
 public class InventoryController {
 
     @Autowired

@@ -11,6 +11,7 @@ import net.sf.jasperreports.engine.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -38,6 +39,7 @@ import java.util.Map;
  */
 @Controller
 @RequestMapping("/admin_producto")
+@PreAuthorize("hasAuthority('ADMIN')")
 public class ProductsController {
 
 	@Autowired
@@ -170,7 +172,7 @@ public class ProductsController {
 	/**
 	 * Elimina un producto y su imagen asociada.
 	 */
-	@GetMapping("/ProductDelete")
+	@PostMapping("/ProductDelete")
 	public String deleteProduct(@RequestParam int id) {
 		try {
 			Product product = repo.findById(id).get();

@@ -101,11 +101,13 @@
 					</td>
 					<td th:if="${order.shippingAddress == null}">Sin dirección</td>
 					<td th:text="PAGADO"></td>
-					<td style="white-space: nowrap"><a
-						class="btn btn-danger btn-sm"
-						th:href="@{'/admin_pedidos/eliminar/' + ${order.id}}"
-						onclick="return confirm('¿Está seguro de eliminar la orden?')">
-							Eliminar </a></td>
+					<td style="white-space: nowrap">
+						<form th:action="@{'/admin_pedidos/eliminar/' + ${order.id}}"
+							method="post" class="d-inline"
+							onsubmit="return confirm('¿Está seguro de eliminar la orden?')">
+							<button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+						</form>
+					</td>
 				</tr>
 			</tbody>
 		</table>

@@ -6,6 +6,7 @@ import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -54,6 +55,7 @@ public class ProductsApiController {
      * @return ResponseEntity indicando el resultado de la operación.
      */
     @DeleteMapping("/{id}") // Maneja solicitudes DELETE a "/api/products/{id}"
+    @PreAuthorize("hasAuthority('ADMIN')")
     @Operation(summary = "Eliminar producto", description = "Elimina un producto específico según su ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Producto eliminado correctamente"),

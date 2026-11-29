@@ -4,6 +4,7 @@ import com.proyectoUltimo.Proyecto.dto.RegisterRequestDto;
 import com.proyectoUltimo.Proyecto.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Controller;
@@ -85,6 +86,7 @@ public class UserController {
      * @return Vista "user.html" con los datos del usuario.
      */
     @GetMapping("/user")
+    @PreAuthorize("hasAuthority('USER')")
     public String userPage(Model model, Principal principal) {
         // Obtiene el nombre del usuario autenticado desde el principal
         UserDetails userDetails = userDetailsService.loadUserByUsername(principal.getName());
@@ -104,6 +106,7 @@ public class UserController {
      * @return Vista "admin.html" con los datos del usuario.
      */
     @GetMapping("/admin")
+    @PreAuthorize("hasAuthority('ADMIN')")
     public String adminPage(Model model, Principal principal) {
         // Obtiene los detalles del usuario usando su nombre de usuario
         UserDetails userDetails = userDetailsService.loadUserByUsername(principal.getName());

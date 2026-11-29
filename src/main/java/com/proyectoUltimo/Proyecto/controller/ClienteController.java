@@ -10,6 +10,7 @@ import net.sf.jasperreports.engine.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -28,6 +29,7 @@ import java.util.Map;
  * de usuarios.
  */
 @Controller
+@PreAuthorize("hasAuthority('ADMIN')")
 public class ClienteController {
 
 	@Autowired
@@ -110,7 +112,7 @@ public class ClienteController {
 	 * @param id ID del usuario a eliminar.
 	 * @return Redirección a la lista de usuarios.
 	 */
-	@GetMapping("/admin_user/eliminar/{id}")
+	@PostMapping("/admin_user/eliminar/{id}")
 	public String eliminarUsuario(@PathVariable("id") Integer id) {
 		userRepository.deleteById(id); // Elimina el usuario por ID
 		return "redirect:/admin_user"; // Redirige de vuelta a la lista

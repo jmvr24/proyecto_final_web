@@ -5,10 +5,12 @@ import com.proyectoUltimo.Proyecto.model.Product;
 import com.proyectoUltimo.Proyecto.repository.OrderRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 
 import java.util.List;
 
@@ -17,6 +19,7 @@ import java.util.List;
  * Permite visualizar todos los pedidos y eliminarlos por ID.
  */
 @Controller
+@PreAuthorize("hasAuthority('ADMIN')")
 public class AdminPedidos {
 
     // Inyección del repositorio para acceder a la base de datos de pedidos
@@ -47,7 +50,7 @@ public class AdminPedidos {
      * @param id ID del pedido a eliminar.
      * @return Redirecciona nuevamente a la lista de pedidos.
      */
-    @GetMapping("/admin_pedidos/eliminar/{id}") // Ruta para eliminar un pedido por su ID
+    @PostMapping("/admin_pedidos/eliminar/{id}") // Ruta para eliminar un pedido por su ID
     public String eliminarPedido(@PathVariable("id") Integer id) {
         // Elimina el pedido del repositorio (y por tanto de la base de datos)
         orderRepository.deleteById(id);

@@ -18,6 +18,7 @@ import org.springframework.core.io.ResourceLoader;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import javax.sql.DataSource;
@@ -34,6 +35,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/admin_user")
+@PreAuthorize("hasAuthority('ADMIN')")
 @Tag(name = "Administración de Usuarios", description = "API para crear, listar, eliminar, ver y reportar usuarios")
 public class ClientApiContrller {
 

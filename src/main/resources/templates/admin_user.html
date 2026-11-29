@@ -66,11 +66,12 @@
 					<td th:text="${user.fullname}"></td>
 					<td th:text="${user.role}"></td>
 					<td style="white-space: nowrap"><a class="btn btn-info btn-sm"
-						th:href="@{'/admin_user/perfil/' + ${user.id}}"> Ver </a> <a
-						class="btn btn-danger btn-sm"
-						th:href="@{'/admin_user/eliminar/' + ${user.id}}"
-						onclick="return confirm('¿Está seguro de eliminar al usuario?')">
-							Eliminar </a></td>
+						th:href="@{'/admin_user/perfil/' + ${user.id}}"> Ver </a>
+						<form th:action="@{'/admin_user/eliminar/' + ${user.id}}"
+							method="post" class="d-inline"
+							onsubmit="return confirm('¿Está seguro de eliminar al usuario?')">
+							<button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+						</form></td>
 				</tr>
 			</tbody>
 

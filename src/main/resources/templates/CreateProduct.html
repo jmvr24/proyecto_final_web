@@ -33,8 +33,8 @@
 				<div class="col-md-8 mx-auto rounded border p-4 m-4">
 					<h2 class="text-center mb-5">Nuevo Plato de Comida</h2>
 
-					<form method="post" enctype="multipart/form-data"
-						th:object="${productDto}">
+					<form th:action="@{/admin_producto/CreateProduct}" method="post"
+						enctype="multipart/form-data" th:object="${productDto}">
 						<div class="row mb-3">
 							<label class="col-sm-4 col-form-label">Nombre del Plato</label>
 							<div class="col-sm-8">

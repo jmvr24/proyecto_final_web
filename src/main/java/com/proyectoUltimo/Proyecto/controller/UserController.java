@@ -1,24 +1,16 @@
 package com.proyectoUltimo.Proyecto.controller;
 
-import com.fasterxml.jackson.annotation.JsonAnyGetter;
-import com.proyectoUltimo.Proyecto.dto.ProductDto;
-import com.proyectoUltimo.Proyecto.dto.UserDto;
-import com.proyectoUltimo.Proyecto.model.Product;
-import com.proyectoUltimo.Proyecto.model.User;
-import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
-import com.proyectoUltimo.Proyecto.repository.UserRepository;
+import com.proyectoUltimo.Proyecto.dto.RegisterRequestDto;
 import com.proyectoUltimo.Proyecto.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.security.Principal;
 
 /**
@@ -43,23 +35,34 @@ public class UserController {
      * @return Nombre de la vista HTML del formulario de registro.
      */
     @GetMapping("/registration")
-    public String getRegistrationPage(@ModelAttribute("user") UserDto userDto) {
+    public String getRegistrationPage(@ModelAttribute("user") RegisterRequestDto registerRequestDto) {
         return "register";
     }
 
     /**
      * Guarda los datos del usuario enviado desde el formulario de registro.
      *
-     * @param userDto Objeto con los datos ingresados por el usuario.
+     * @param registerRequestDto Objeto con los datos ingresados por el usuario.
+     * @param result Resultado de validación Bean Validation.
      * @param model Objeto para enviar mensajes a la vista.
-     * @return La vista del formulario de registro con un mensaje.
+     * @return La vista del formulario de registro si hay errores, o inicio tras éxito.
      */
     @PostMapping("/registration")
-    public String saveUsers(@ModelAttribute("user") UserDto userDto, Model model) {
-        // Llama al servicio para guardar el usuario (en la base de datos)
-        userService.save(userDto);
+    public String saveUsers(
+            @Valid @ModelAttribute("user") RegisterRequestDto registerRequestDto,
+            BindingResult result,
+            Model model) {
+        if (result.hasErrors()) {
+            return "register";
+        }
 
-        // Agrega un mensaje al modelo que se mostrará en la vista
+        try {
+            userService.save(registerRequestDto);
+        } catch (IllegalArgumentException ex) {
+            result.rejectValue("email", "duplicate", ex.getMessage());
+            return "register";
+        }
+
         model.addAttribute("message", "¡Registro exitoso, ahora puedes iniciar sesión y hacer tu pedido!");
         return "index";
     }

@@ -78,8 +78,12 @@ public class ClienteController {
 	 */
 	@PostMapping("/create")
 	public String createClient(@Valid @ModelAttribute ClientDto clientDto, BindingResult result) {
+		String normalizedEmail = clientDto.getEmail() == null
+				? ""
+				: clientDto.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+
 		// Verifica si el email ya está en uso
-		if (userRepository.findByEmail(clientDto.getEmail()) != null) {
+		if (!normalizedEmail.isEmpty() && userRepository.findByEmailIgnoreCase(normalizedEmail) != null) {
 			result.addError(new FieldError("clientDto", "email", clientDto.getEmail(), false, null, null,
 					"El email ya esta usado"));
 		}
@@ -91,8 +95,8 @@ public class ClienteController {
 
 		// Crea un nuevo usuario a partir de los datos del DTO
 		User user = new User();
-		user.setEmail(clientDto.getEmail());
-		user.setFullname(clientDto.getFullname());
+		user.setEmail(normalizedEmail);
+		user.setFullname(clientDto.getFullname().trim());
 		user.setRole(clientDto.getRole());
 
 		userRepository.save(user); // Guarda el nuevo usuario en la base de datos

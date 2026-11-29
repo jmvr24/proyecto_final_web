@@ -33,16 +33,22 @@
 				<div class="mb-3">
 					<input th:field="*{fullname}" type="text" class="form-control"
 						id="fullname" placeholder="Ingrese su nombre completo" required>
+					<p class="text-danger small mt-1" th:if="${#fields.hasErrors('fullname')}"
+						th:errors="*{fullname}"></p>
 				</div>
 
 				<div class="mb-3">
 					<input th:field="*{email}" type="email" class="form-control"
 						id="email" placeholder="Ingrese un correo electrónico" required>
+					<p class="text-danger small mt-1" th:if="${#fields.hasErrors('email')}"
+						th:errors="*{email}"></p>
 				</div>
 
 				<div class="mb-4">
 					<input th:field="*{password}" type="password" class="form-control"
-						id="password" placeholder="Ingrese una contraseña" required>
+						id="password" placeholder="Ingrese una contraseña" minlength="8" required>
+					<p class="text-danger small mt-1" th:if="${#fields.hasErrors('password')}"
+						th:errors="*{password}"></p>
 				</div>
 
 				<div class="d-grid">

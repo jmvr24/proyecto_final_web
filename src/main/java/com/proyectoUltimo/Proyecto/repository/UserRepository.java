@@ -23,4 +23,6 @@ public interface UserRepository extends JpaRepository<User, Integer> {
      * @return El usuario encontrado, o null si no existe ningún usuario con ese email
      */
     User findByEmail(String email);
+
+    User findByEmailIgnoreCase(String email);
 }

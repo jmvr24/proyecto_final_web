@@ -30,8 +30,8 @@ public class CustomeUserDetailService implements UserDetailsService {
      */
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        // Busca en la base de datos un usuario por su email (username)
-        User user = userRepository.findByEmail(username);
+        String normalizedEmail = username == null ? "" : username.trim();
+        User user = userRepository.findByEmailIgnoreCase(normalizedEmail);
 
         if (user == null) {
             throw new UsernameNotFoundException("Usuario no encontrado");

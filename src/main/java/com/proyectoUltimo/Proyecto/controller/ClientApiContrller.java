@@ -1,6 +1,7 @@
 package com.proyectoUltimo.Proyecto.controller;
 
 import com.proyectoUltimo.Proyecto.dto.ClientDto;
+import com.proyectoUltimo.Proyecto.dto.UserResponseDto;
 import com.proyectoUltimo.Proyecto.model.User;
 import com.proyectoUltimo.Proyecto.repository.UserRepository;
 import com.proyectoUltimo.Proyecto.service.UsReportService;
@@ -15,12 +16,16 @@ import net.sf.jasperreports.engine.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import javax.sql.DataSource;
 import java.io.OutputStream;
 import java.sql.Connection;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -53,10 +58,13 @@ public class ClientApiContrller {
             description = "Devuelve la lista completa de usuarios ordenados por ID descendente")
     @ApiResponse(responseCode = "200", description = "Lista obtenida correctamente",
             content = @Content(mediaType = "application/json",
-                    schema = @Schema(implementation = User.class)))
+                    schema = @Schema(implementation = UserResponseDto.class)))
     @GetMapping
-    public Iterable<User> listarUsuarios() {
-        return userRepository.findAll(Sort.by(Sort.Direction.DESC, "id"));
+    public List<UserResponseDto> listarUsuarios() {
+        return userRepository.findAll(Sort.by(Sort.Direction.DESC, "id"))
+                .stream()
+                .map(UserResponseDto::from)
+                .toList();
     }
 
     /**
@@ -69,12 +77,13 @@ public class ClientApiContrller {
             description = "Obtiene los datos de un usuario específico por su ID")
     @ApiResponse(responseCode = "200", description = "Usuario encontrado",
             content = @Content(mediaType = "application/json",
-                    schema = @Schema(implementation = User.class)))
+                    schema = @Schema(implementation = UserResponseDto.class)))
     @ApiResponse(responseCode = "400", description = "ID inválido")
     @GetMapping("/{id}")
-    public User verPerfilUsuario(@PathVariable Integer id) {
-        return userRepository.findById(id)
+    public UserResponseDto verPerfilUsuario(@PathVariable Integer id) {
+        User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("ID inválido: " + id));
+        return UserResponseDto.from(user);
     }
 
     /**
@@ -87,21 +96,23 @@ public class ClientApiContrller {
             description = "Crea un usuario nuevo, validando que el email no esté duplicado")
     @ApiResponse(responseCode = "201", description = "Usuario creado correctamente",
             content = @Content(mediaType = "application/json",
-                    schema = @Schema(implementation = User.class)))
+                    schema = @Schema(implementation = UserResponseDto.class)))
     @ApiResponse(responseCode = "400", description = "Datos inválidos o email duplicado",
             content = @Content)
     @PostMapping
-    public User crearUsuario(@Valid @RequestBody ClientDto clientDto) {
-        if (userRepository.findByEmail(clientDto.getEmail()) != null) {
+    public ResponseEntity<UserResponseDto> crearUsuario(@Valid @RequestBody ClientDto clientDto) {
+        String normalizedEmail = clientDto.getEmail().trim().toLowerCase(Locale.ROOT);
+        if (userRepository.findByEmailIgnoreCase(normalizedEmail) != null) {
             throw new IllegalArgumentException("El email ya está usado");
         }
 
         User user = new User();
-        user.setEmail(clientDto.getEmail());
-        user.setFullname(clientDto.getFullname());
+        user.setEmail(normalizedEmail);
+        user.setFullname(clientDto.getFullname().trim());
         user.setRole(clientDto.getRole());
 
-        return userRepository.save(user);
+        User saved = userRepository.save(user);
+        return ResponseEntity.status(HttpStatus.CREATED).body(UserResponseDto.from(saved));
     }
 
     /**

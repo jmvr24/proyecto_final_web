@@ -1,24 +1,19 @@
 package com.proyectoUltimo.Proyecto.service;
 
-import com.proyectoUltimo.Proyecto.dto.UserDto;
+import com.proyectoUltimo.Proyecto.dto.RegisterRequestDto;
 import com.proyectoUltimo.Proyecto.model.User;
 
 /**
- * Interfaz que define el contrato para las operaciones de servicio relacionadas con usuarios.
- * Proporciona los métodos que deben ser implementados por cualquier clase de servicio de usuarios.
+ * Contract for user registration operations.
  */
 public interface UserService {
 
     /**
-     * Registra un nuevo usuario en el sistema basado en los datos proporcionados en el DTO.
-     * La implementación concreta debe manejar la validación, procesamiento y persistencia del usuario.
+     * Registers a new standard user account with role {@code USER}.
      *
-     * @param userDto Objeto de Transferencia de Datos (DTO) que contiene la información
-     *               necesaria para crear un nuevo usuario
-     * @return La entidad User persistida en la base de datos
-     * @throws RuntimeException si ocurre algún error durante el proceso de registro,
-     *         como un email ya existente en el sistema
+     * @param registerDto validated registration payload
+     * @return persisted {@link User}
+     * @throws IllegalArgumentException if the normalized email is already registered
      */
-    User save(UserDto userDto);
+    User save(RegisterRequestDto registerDto);
 }
-

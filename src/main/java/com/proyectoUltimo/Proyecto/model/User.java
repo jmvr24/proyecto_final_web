@@ -1,6 +1,7 @@
 package com.proyectoUltimo.Proyecto.model;
 
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 import java.util.Date;
@@ -13,6 +14,7 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
     private String email;
+    @JsonIgnore
     private String password;
     private String role;
     private String fullname;

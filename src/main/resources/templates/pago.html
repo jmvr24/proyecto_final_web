@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
 <meta charset="UTF-8" />
 <title>Sección de Pago</title>
@@ -25,7 +25,10 @@
 			<img src="/images/logo_avenida-rivera.ico"
 				alt="Logo del Restaurante Avenida Rivera" width="50" height="50"
 				class="me-3">
-			<h1 class="text-white fs-4">Restaurante Avenida Rivera</h1>
+			<h1 class="text-white fs-4 mb-0">Restaurante Avenida Rivera</h1>
+		</div>
+		<div th:if="${user != null}" class="text-white small">
+			<span>Cliente: </span><strong th:text="${user.fullname}"></strong>
 		</div>
 	</header>
 
@@ -33,45 +36,47 @@
 		<div class="row">
 			<div class="col-md-8">
 				<h2>Formulario de Pago</h2>
+
+				<div class="alert alert-info" role="note">
+					<i class="fas fa-info-circle me-2" aria-hidden="true"></i>
+					<strong>Entorno de simulación académica (Sandbox):</strong> Este
+					checkout es únicamente demostrativo y <strong>no solicita
+						ni recopila datos reales de tarjetas bancarias</strong>.
+				</div>
+
+				<div th:if="${error}" class="alert alert-danger" role="alert"
+					th:text="${error}"></div>
+
+				<div id="form-error-alert" class="alert alert-danger d-none"
+					role="alert" aria-live="polite"></div>
+
 				<form th:action="@{/pago}" th:object="${paymentForm}" method="post"
 					id="formulario-pago">
+					<input type="hidden" th:field="*{carritoData}" id="carritoData" />
+
 					<div class="card mb-4">
 						<div class="card-header bg-light">
-							<h5 class="mb-0">Información de Pago</h5>
+							<h5 class="mb-0">Método de Pago Simulado</h5>
 						</div>
 						<div class="card-body">
 							<div class="mb-3">
-								<label for="cardNumber" class="form-label">Número de
-									Tarjeta <span class="text-danger">*</span>
-								</label> <input type="text" th:field="*{cardNumber}"
-									class="form-control" id="cardNumber"
-									placeholder="1234 5678 9012 3456" maxlength="23" required
-									autocomplete="cc-number" /> <small class="text-muted">13-19
-									dígitos</small>
-							</div>
-							<div class="mb-3">
-								<label for="cardName" class="form-label">Nombre en la
-									Tarjeta <span class="text-danger">*</span>
-								</label> <input type="text" th:field="*{cardName}" class="form-control"
-									id="cardName" placeholder="Nombre completo" required
-									autocomplete="cc-name" />
-							</div>
-							<div class="row mb-3">
-								<div class="col-md-6">
-									<label for="expiryDate" class="form-label">Fecha de
-										Expiración <span class="text-danger">*</span>
-									</label> <input type="text" th:field="*{expiryDate}"
-										class="form-control" id="expiryDate" placeholder="MM/AA"
-										maxlength="5" required autocomplete="cc-exp" /> <small
-										class="text-muted">Formato: MM/AA</small>
-								</div>
-								<div class="col-md-6">
-									<label for="cvv" class="form-label">CVV <span
-										class="text-danger">*</span></label> <input type="text"
-										th:field="*{cvv}" class="form-control" id="cvv"
-										placeholder="123" maxlength="4" required autocomplete="cc-csc" />
-									<small class="text-muted">3-4 dígitos</small>
-								</div>
+								<label for="paymentMethod" class="form-label">Selecciona
+									el método de pago <span class="text-danger" aria-hidden="true">*</span>
+								</label> <select th:field="*{paymentMethod}" class="form-select"
+									id="paymentMethod" aria-describedby="paymentMethodHelp"
+									th:classappend="${#fields.hasErrors('paymentMethod')} ? ' is-invalid'"
+									th:attr="aria-invalid=${#fields.hasErrors('paymentMethod')} ? 'true' : null"
+									required>
+									<option value="SIMULADO_TARJETA">Simulación Sandbox
+										(Tarjeta)</option>
+									<option value="SIMULADO_PSE">Simulación Sandbox (PSE)</option>
+									<option value="CONTRA_ENTREGA">Contra entrega</option>
+								</select>
+								<div class="invalid-feedback"
+									th:if="${#fields.hasErrors('paymentMethod')}"
+									th:errors="*{paymentMethod}"></div>
+								<small id="paymentMethodHelp" class="text-muted">No se
+									realizará ningún cobro real.</small>
 							</div>
 						</div>
 					</div>
@@ -83,36 +88,66 @@
 						<div class="card-body">
 							<div class="mb-3">
 								<label for="address" class="form-label">Dirección <span
-									class="text-danger">*</span></label> <input type="text"
-									th:field="*{address}" class="form-control" id="address"
-									placeholder="Calle, número, apartamento, etc." required />
+									class="text-danger" aria-hidden="true">*</span></label> <input
+									type="text" th:field="*{address}" class="form-control"
+									id="address" placeholder="Calle, número, apartamento, etc."
+									maxlength="200" autocomplete="street-address"
+									th:classappend="${#fields.hasErrors('address')} ? ' is-invalid'"
+									th:attr="aria-invalid=${#fields.hasErrors('address')} ? 'true' : null"
+									required />
+								<div class="invalid-feedback"
+									th:if="${#fields.hasErrors('address')}" th:errors="*{address}"></div>
 							</div>
 							<div class="row mb-3">
 								<div class="col-md-6">
 									<label for="city" class="form-label">Ciudad <span
-										class="text-danger">*</span></label> <input type="text"
-										th:field="*{city}" class="form-control" id="city" required />
+										class="text-danger" aria-hidden="true">*</span></label> <input
+										type="text" th:field="*{city}" class="form-control" id="city"
+										maxlength="100" autocomplete="address-level2"
+										th:classappend="${#fields.hasErrors('city')} ? ' is-invalid'"
+										th:attr="aria-invalid=${#fields.hasErrors('city')} ? 'true' : null"
+										required />
+									<div class="invalid-feedback"
+										th:if="${#fields.hasErrors('city')}" th:errors="*{city}"></div>
 								</div>
 								<div class="col-md-6">
 									<label for="state" class="form-label">Estado/Departamento
-										<span class="text-danger">*</span>
+										<span class="text-danger" aria-hidden="true">*</span>
 									</label> <input type="text" th:field="*{state}" class="form-control"
-										id="state" required />
+										id="state" maxlength="100" autocomplete="address-level1"
+										th:classappend="${#fields.hasErrors('state')} ? ' is-invalid'"
+										th:attr="aria-invalid=${#fields.hasErrors('state')} ? 'true' : null"
+										required />
+									<div class="invalid-feedback"
+										th:if="${#fields.hasErrors('state')}" th:errors="*{state}"></div>
 								</div>
 							</div>
 							<div class="row mb-3">
 								<div class="col-md-6">
 									<label for="country" class="form-label">País <span
-										class="text-danger">*</span></label> <input type="text"
-										th:field="*{country}" class="form-control" id="country"
+										class="text-danger" aria-hidden="true">*</span></label> <input
+										type="text" th:field="*{country}" class="form-control"
+										id="country" maxlength="100" autocomplete="country-name"
+										th:classappend="${#fields.hasErrors('country')} ? ' is-invalid'"
+										th:attr="aria-invalid=${#fields.hasErrors('country')} ? 'true' : null"
 										required />
+									<div class="invalid-feedback"
+										th:if="${#fields.hasErrors('country')}" th:errors="*{country}"></div>
 								</div>
 								<div class="col-md-6">
 									<label for="postalCode" class="form-label">Código
-										Postal <span class="text-danger">*</span>
+										Postal <span class="text-danger" aria-hidden="true">*</span>
 									</label> <input type="text" th:field="*{postalCode}"
 										class="form-control" id="postalCode" placeholder="12345"
-										maxlength="6" required /> <small class="text-muted">5-6
+										minlength="4" maxlength="10" inputmode="numeric"
+										autocomplete="postal-code" aria-describedby="postalCodeHelp"
+										th:classappend="${#fields.hasErrors('postalCode')} ? ' is-invalid'"
+										th:attr="aria-invalid=${#fields.hasErrors('postalCode')} ? 'true' : null"
+										required />
+									<div class="invalid-feedback"
+										th:if="${#fields.hasErrors('postalCode')}"
+										th:errors="*{postalCode}"></div>
+									<small id="postalCodeHelp" class="text-muted">4 a 10
 										dígitos</small>
 								</div>
 							</div>
@@ -142,8 +177,9 @@
 						<span>Total:</span> <span id="total-pagar">$5000</span>
 					</div>
 					<button type="submit" form="formulario-pago"
-						class="btn btn-primary w-100 mt-3">
-						<i class="fas fa-credit-card"></i> Confirmar Pago
+						id="btn-confirmar-pago" class="btn btn-primary w-100 mt-3">
+						<i class="fas fa-check-circle me-1" aria-hidden="true"></i>
+						Confirmar Pedido Simulado
 					</button>
 				</div>
 			</div>

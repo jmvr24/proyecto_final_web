@@ -85,9 +85,14 @@ public class ProductsController {
 			return "CreateProduct";
 		}
 
-		if (!imagen.isEmpty()) {
-			String url = imageService.save(imagen);
-			productDto.setImageFile(url);
+		if (imagen != null && !imagen.isEmpty()) {
+			try {
+				String url = imageService.save(imagen);
+				productDto.setImageFile(url);
+			} catch (IllegalArgumentException ex) {
+				result.addError(new FieldError("productDto", "imageFile", ex.getMessage()));
+				return "CreateProduct";
+			}
 		}
 
 		Product product = new Product();
@@ -146,9 +151,14 @@ public class ProductsController {
 				return "redirect: /admin_producto/EditProduct (id=" + id + ")";
 			}
 
-			if (!imagen.isEmpty()) {
-				String url = imageService.save(imagen);
-				productDto.setImageFile(url);
+			if (imagen != null && !imagen.isEmpty()) {
+				try {
+					String url = imageService.save(imagen);
+					productDto.setImageFile(url);
+				} catch (IllegalArgumentException ex) {
+					result.addError(new FieldError("productDto", "imageFile", ex.getMessage()));
+					return "EditProduct";
+				}
 			}
 
 			product.setName(productDto.getName());

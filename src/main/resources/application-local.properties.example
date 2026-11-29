@@ -1,0 +1,4 @@
+# Local Spring profile example (copy to application-local.properties and run with --spring.profiles.active=local)
+spring.datasource.url=jdbc:postgresql://localhost:5432/db_restauranteavenida
+spring.datasource.username=postgres
+spring.datasource.password=change_me_local_password

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+	xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
 <meta charset="UTF-8">
 <title>Pedidos</title>
@@ -17,22 +18,22 @@
 	<header
 		class="bg-teal d-flex justify-content-between align-items-center px-4 py-2">
 		<div class="d-flex align-items-center">
-			<img src="/images/logo_avenida-rivera.ico" alt="Logo de Nancy"
+			<img src="/images/logo_avenida-rivera.ico" alt="Logo Restaurante Avenida"
 				width="50" height="50" class="me-3">
 			<h1 class="text-white fs-4">Restaurante Avenida Rivera</h1>
 		</div>
 
-		<div th:if="${#authentication.principal != 'anonymousUser'}">
+		<div sec:authorize="isAuthenticated()">
 			<div class="dropdown">
 				<button class="btn btn-success dropdown-toggle" type="button"
 					id="userDropdown" data-bs-toggle="dropdown">
-					<span th:text="${#authentication.principal.fullname}"></span>
+					<span th:text="${#authentication.principal instanceof T(com.proyectoUltimo.Proyecto.service.CustomUserDetail) ? #authentication.principal.fullname : #authentication.name}"></span>
 				</button>
 				<ul class="dropdown-menu dropdown-menu-end">
-					<li th:if="${#authorization.expression('hasAuthority(''ADMIN'')')}">
+					<li sec:authorize="hasAuthority('ADMIN')">
 						<a class="dropdown-item" th:href="@{/admin}">Panel Admin</a>
 					</li>
-					<li th:if="${#authorization.expression('hasAuthority(''USER'')')}">
+					<li sec:authorize="hasAuthority('USER')">
 						<a class="dropdown-item" th:href="@{/user}">Mi Cuenta</a>
 					</li>
 					<li><hr class="dropdown-divider"></li>
@@ -46,9 +47,9 @@
 			</div>
 		</div>
 
-		<div th:unless="${#authentication.principal != 'anonymousUser'}">
-			<a href="/registration" class="btn btn-success me-2">Crear Cuenta</a>
-			<a href="/login" class="btn btn-dark">Inicio de sesión</a>
+		<div sec:authorize="isAnonymous()">
+			<a th:href="@{/registration}" class="btn btn-success me-2">Crear Cuenta</a>
+			<a th:href="@{/login}" class="btn btn-dark">Inicio de sesión</a>
 		</div>
 	</header>
 
@@ -67,7 +68,11 @@
 	</nav>
 
 	<main class="container mt-4">
-		<h3 class="text-center mb-4">Pedidos</h3>
+		<h2 class="text-center mb-4">Pedidos</h2>
+
+		<div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+		<div th:if="${success}" class="alert alert-success" role="alert" th:text="${success}"></div>
+
 		<table class="table table-bordered text-center align-middle">
 			<thead class="table-dark">
 				<tr>
@@ -90,14 +95,14 @@
 								th:text="${item.product.name + ' x ' + item.quantity}"></li>
 						</ul>
 					</td>
-					<td th:text="${order.totalAmount}"></td>
-					<td th:text="${order.user.fullname}"></td>
-					<td th:text="${#dates.format(order.orderDate, 'dd/MM/yyyy HH:mm')}"></td>
+					<td th:text="${order.totalAmount != null ? '$' + #numbers.formatDecimal(order.totalAmount, 1, 2) : '$0.00'}"></td>
+					<td th:text="${order.user != null ? order.user.fullname : '-'}"></td>
+					<td th:text="${order.orderDate != null ? #dates.format(order.orderDate, 'dd/MM/yyyy HH:mm') : '-'}"></td>
 					<td th:if="${order.shippingAddress != null}"><span
 						th:text="'Calle: ' + ${order.shippingAddress.street} + ', Ciudad: ' + ${order.shippingAddress.city} + ', Estado: ' + ${order.shippingAddress.state} + ', País: ' + ${order.shippingAddress.country} + ', Código Postal: ' + ${order.shippingAddress.postalCode}"></span>
 					</td>
 					<td th:if="${order.shippingAddress == null}">Sin dirección</td>
-					<td th:text="PAGADO"></td>
+					<td th:text="${order.status != null and !#strings.isEmpty(order.status) ? order.status : 'PENDIENTE'}"></td>
 					<td style="white-space: nowrap">
 						<form th:action="@{'/admin_pedidos/eliminar/' + ${order.id}}"
 							method="post" class="d-inline"
@@ -108,7 +113,7 @@
 				</tr>
 			</tbody>
 		</table>
-		<a href="/admin" class="btn btn-secondary mt-3">Regresar</a>
+		<a th:href="@{/admin}" class="btn btn-secondary mt-3">Regresar</a>
 	</main>
 
 	<footer>2025 © Restaurante Avenida Rivera</footer>

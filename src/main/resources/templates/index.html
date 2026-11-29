@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+	xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -25,19 +26,17 @@
 		</div>
 
 		<div class="d-flex align-items-center">
-			<div th:if="${#authentication.principal != 'anonymousUser'}"
-				class="me-3">
+			<div sec:authorize="isAuthenticated()" class="me-3">
 				<div class="dropdown">
 					<button class="btn btn-success dropdown-toggle" type="button"
 						id="userDropdown" data-bs-toggle="dropdown">
-						<span th:text="${#authentication.principal.fullname}"></span>
+						<span th:text="${#authentication.principal instanceof T(com.proyectoUltimo.Proyecto.service.CustomUserDetail) ? #authentication.principal.fullname : #authentication.name}"></span>
 					</button>
 					<ul class="dropdown-menu dropdown-menu-end">
-						<li
-							th:if="${#authorization.expression('hasAuthority(''ADMIN'')')}">
+						<li sec:authorize="hasAuthority('ADMIN')">
 							<a class="dropdown-item" th:href="@{/admin}">Panel Admin</a>
 						</li>
-						<li th:if="${#authorization.expression('hasAuthority(''USER'')')}">
+						<li sec:authorize="hasAuthority('USER')">
 							<a class="dropdown-item" th:href="@{/user}">Mi Cuenta</a>
 						</li>
 						<li><hr class="dropdown-divider"></li>
@@ -51,10 +50,9 @@
 				</div>
 			</div>
 
-			<div th:unless="${#authentication.principal != 'anonymousUser'}"
-				class="ms-2">
-				<a href="/registration" class="btn btn-info me-2">Crear Cuenta</a> <a
-					href="/login" class="btn btn-light">Inicio de sesión</a>
+			<div sec:authorize="isAnonymous()" class="ms-2">
+				<a th:href="@{/registration}" class="btn btn-info me-2">Crear Cuenta</a> <a
+					th:href="@{/login}" class="btn btn-light">Inicio de sesión</a>
 			</div>
 		</div>
 	</header>
@@ -139,7 +137,7 @@
 					<div class="col">
 						<div class="card h-100">
 							<img src="/images/platoComida2_polloFrito.jpg"
-								class="card-img-top" alt="...">
+								class="card-img-top" alt="Pollo Entero Cabaña">
 							<div class="card-body">
 								<h5 class="card-title">Pollo Entero Cabaña</h5>
 								<p class="card-text">Acompañamiento: Papa a la Francesa y
@@ -152,7 +150,7 @@
 					<div class="col">
 						<div class="card h-100">
 							<img src="/images/platoComida3_bocachico.jpg"
-								class="card-img-top" alt="...">
+								class="card-img-top" alt="Bocachico Viudo">
 							<div class="card-body">
 								<h5 class="card-title">Bocachico Viudo</h5>
 								<p class="card-text">Acompañamiento: Consomé, Arroz blanco,
@@ -165,12 +163,12 @@
 					<div class="col">
 						<div class="card h-100">
 							<img src="/images/platoComida1_parillada.jpg"
-								class="card-img-top" alt="...">
+								class="card-img-top" alt="Parrillada Campestre">
 							<div class="card-body">
 								<h5 class="card-title">Parrillada Campestre</h5>
-								<p class="card-text">Está compuesta por carnes de res, cerdo
+								<p class="card-text">Está compuesta por carnes de res, cerdo y
 									pollo. Acompañamiento: Chorizo, Papa a la Francesa y Ensalada.</p>
-								<h6>$$$$$</h6>
+								<a th:href="@{/producto}" class="btn btn-outline-success btn-sm">Ver precios en el menú</a>
 							</div>
 						</div>
 					</div>
@@ -213,10 +211,10 @@
 			<div class="row">
 				<div class="col-6 col-lg-6">
 					<h3 class="fw-bold">Restaurante Avenida Rivera</h3>
-					<p class="pt-2">KM 4 en Via Rivera Bajo Pedegral</p>
+					<p class="pt-2">KM 4 en Vía Rivera Bajo Pedregal</p>
 				</div>
 				<div class="col-6 col-lg-3 text-lg-end">
-					<h4>Siguenos en Redes</h4>
+					<h4>Síguenos en Redes</h4>
 					<div class="social-media pt-2">
 						<a
 							href="https://www.facebook.com/share/17JyZfKmAQ/?mibextid=wwXIfr"

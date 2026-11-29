@@ -226,6 +226,61 @@ class LocalImageServicesTest {
         assertUploadDirectoryEmpty();
     }
 
+    @Test
+    void deletesUploadedImageFileInsideUploadDirectory() throws IOException {
+        LocalImageServices service = new LocalImageServices(tempDir.toString());
+        byte[] pngBytes = createValidImageBytes("png");
+        MockMultipartFile file = new MockMultipartFile(
+                "imagen", "dish.png", "image/png", pngBytes);
+
+        String url = service.save(file);
+        String fileName = url.substring("/uploads/".length());
+        Path savedFile = tempDir.resolve(fileName).toAbsolutePath().normalize();
+        assertThat(savedFile).exists();
+
+        service.delete(url);
+
+        assertThat(savedFile).doesNotExist();
+        assertThatCode(() -> service.delete(url)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void deleteIsNoOpForNullBlankAndStaticCatalogImagePaths() throws IOException {
+        LocalImageServices service = new LocalImageServices(tempDir.toString());
+        Path keepFile = tempDir.resolve("existing.png");
+        Files.write(keepFile, createValidImageBytes("png"));
+
+        assertThatCode(() -> service.delete(null)).doesNotThrowAnyException();
+        assertThatCode(() -> service.delete("   ")).doesNotThrowAnyException();
+        assertThatCode(() -> service.delete("/images/foo.png")).doesNotThrowAnyException();
+
+        assertThat(keepFile).exists();
+    }
+
+    @Test
+    void deleteRejectsPathTraversalWithoutDeletingFilesOutsideUploadDir() throws IOException {
+        Path uploadDir = tempDir.resolve("uploads");
+        Files.createDirectories(uploadDir);
+        Path secretFile = tempDir.resolve("secret.txt");
+        Files.writeString(secretFile, "do-not-delete", StandardCharsets.UTF_8);
+
+        LocalImageServices service = new LocalImageServices(uploadDir.toString());
+
+        assertThatThrownBy(() -> service.delete("../secret.txt"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.delete("/uploads/../secret.txt"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.delete("/uploads/..\\secret.txt"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.delete("/uploads/nested/file.png"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.delete("/uploads/file\0.png"))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(secretFile).exists();
+        assertThat(Files.readString(secretFile, StandardCharsets.UTF_8)).isEqualTo("do-not-delete");
+    }
+
     private byte[] createValidImageBytes(String format) throws IOException {
         BufferedImage image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_RGB);
         image.setRGB(0, 0, 0xFF3366);

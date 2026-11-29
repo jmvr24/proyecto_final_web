@@ -1,61 +1,62 @@
 package com.proyectoUltimo.Proyecto.controller;
 
 import com.proyectoUltimo.Proyecto.model.Order;
-import com.proyectoUltimo.Proyecto.model.Product;
 import com.proyectoUltimo.Proyecto.repository.OrderRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Sort;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
 /**
- * Controlador para gestionar los pedidos desde el panel de administrador.
- * Permite visualizar todos los pedidos y eliminarlos por ID.
+ * Admin controller for listing and deleting customer orders.
  */
 @Controller
 @PreAuthorize("hasAuthority('ADMIN')")
 public class AdminPedidos {
 
-    // Inyección del repositorio para acceder a la base de datos de pedidos
+    private static final Logger log = LoggerFactory.getLogger(AdminPedidos.class);
+
     @Autowired
     private OrderRepository orderRepository;
 
     /**
-     * Muestra la lista de todos los pedidos registrados en la base de datos.
-     *
-     * @param model Objeto que permite pasar datos a la vista.
-     * @return Nombre del archivo HTML que renderiza la lista de pedidos (sin .html).
+     * Lists all persisted orders in the admin view.
      */
-    @GetMapping("/admin_pedidos") // Ruta para acceder a la página de pedidos desde el navegador
+    @GetMapping("/admin_pedidos")
     public String Pedidos(Model model) {
-        // Obtiene todos los pedidos desde la base de datos
         List<Order> orders = orderRepository.findAll();
-
-        // Agrega la lista de pedidos al modelo para mostrar en la vista HTML
         model.addAttribute("orders", orders);
-
-        // Devuelve el nombre de la vista (ej. admin_pedidos.html)
         return "admin_pedidos";
     }
 
     /**
-     * Elimina un pedido específico de la base de datos según su ID.
-     *
-     * @param id ID del pedido a eliminar.
-     * @return Redirecciona nuevamente a la lista de pedidos.
+     * Deletes an order by ID, surfacing referential integrity or missing-record errors via flash messages.
      */
-    @PostMapping("/admin_pedidos/eliminar/{id}") // Ruta para eliminar un pedido por su ID
-    public String eliminarPedido(@PathVariable("id") Integer id) {
-        // Elimina el pedido del repositorio (y por tanto de la base de datos)
-        orderRepository.deleteById(id);
+    @PostMapping("/admin_pedidos/eliminar/{id}")
+    public String eliminarPedido(@PathVariable("id") Integer id, RedirectAttributes redirectAttributes) {
+        try {
+            orderRepository.deleteById(id);
+            orderRepository.flush();
+            redirectAttributes.addFlashAttribute("success", "Pedido eliminado correctamente.");
+        } catch (EmptyResultDataAccessException ex) {
+            log.warn("Attempted to delete non-existent order id={}: {}", id, ex.getMessage());
+            redirectAttributes.addFlashAttribute("error", "Pedido no encontrado.");
+        } catch (DataIntegrityViolationException ex) {
+            log.warn("Cannot delete order id={} due to existing references: {}", id, ex.getMessage());
+            redirectAttributes.addFlashAttribute("error",
+                    "No se puede eliminar el pedido porque tiene registros asociados.");
+        }
 
-        // Redirige de nuevo a la lista de pedidos después de eliminar
         return "redirect:/admin_pedidos";
     }
 }

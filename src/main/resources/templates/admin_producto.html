@@ -36,6 +36,13 @@
 
 	<h2>Listado de Platos del Restaurante</h2>
 
+	<div class="container mt-3">
+		<div th:if="${error}" class="alert alert-danger" role="alert"
+			th:text="${error}"></div>
+		<div th:if="${success}" class="alert alert-success" role="alert"
+			th:text="${success}"></div>
+	</div>
+
 	<div class="container mb-3 text-end">
 		<a class="btn btn-primary" th:href="@{/admin_producto/CreateProduct}">Crear
 			Producto</a>
@@ -65,9 +72,12 @@
 					<td th:text="${product.brand}"></td>
 					<td th:text="${product.category}"></td>
 					<td th:text="${product.price} + '$'"></td>
-					<td><img th:src="@{${product.imageFileName}}" alt="..."
+					<td><img
+						th:if="${product.imageFileName != null and !#strings.isEmpty(product.imageFileName)}"
+						th:src="@{${product.imageFileName}}" th:alt="${product.name}"
 						width="100"></td>
-					<td th:text="${product.createdAt.toString().substring(0, 10)}"></td>
+					<td
+						th:text="${product.createdAt != null ? #temporals.format(product.createdAt, 'yyyy-MM-dd') : '-'}"></td>
 					<td th:text="${product.quantity}"></td>
 					<td style="white-space: nowrap">
 						<div class="d-flex flex-column gap-2">
@@ -96,9 +106,12 @@
 									<input type="hidden" name="id" th:value="${product.id}">
 									<div class="input-group-sm">
 										<input type="number" name="cantidad" min="1"
-											th:max="${product.quantity}" value="1" class="form-control"
+											th:attr="max=${product.quantity != null and product.quantity > 0 ? product.quantity : 1}"
+											th:disabled="${product.quantity == null or product.quantity <= 0}"
+											value="1" class="form-control"
 											style="width: 60px;">
-										<button type="submit" class="btn btn-warning btn-sm">-</button>
+										<button type="submit" class="btn btn-warning btn-sm"
+											th:disabled="${product.quantity == null or product.quantity <= 0}">-</button>
 									</div>
 								</form>
 							</div>

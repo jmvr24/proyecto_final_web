@@ -3,83 +3,100 @@ package com.proyectoUltimo.Proyecto.controller;
 import com.proyectoUltimo.Proyecto.model.Product;
 import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * Controlador encargado de gestionar el inventario de productos.
- * Permite aumentar o disminuir el stock de un producto específico.
+ * Admin controller for increasing and decreasing product inventory safely.
  */
 @Controller
-@RequestMapping("/admin_producto/inventario")  // Ruta base para las operaciones de inventario
+@RequestMapping("/admin_producto/inventario")
 @PreAuthorize("hasAuthority('ADMIN')")
 public class InventoryController {
 
+    private static final Logger log = LoggerFactory.getLogger(InventoryController.class);
+
     @Autowired
-    private ProductsRepository repo;  // Repositorio para acceder y modificar productos en la base de datos
+    private ProductsRepository repo;
 
     /**
-     * Aumenta el stock de un producto específico según su ID.
-     *
-     * @param id        ID del producto al que se le aumentará el stock
-     * @param cantidad  Cantidad de unidades a añadir al inventario
-     * @return Redirección a la página principal de productos
+     * Increases product stock by a positive integer quantity.
      */
     @PostMapping("/aumentar")
-    public String aumentarStock(@RequestParam int id, @RequestParam int cantidad) {
-        try {
-            // Busca el producto por ID
-            Product product = repo.findById(id).get();
-
-            // Aumenta la cantidad actual con la nueva cantidad
-            product.setQuantity(product.getQuantity() + cantidad);
-
-            // Guarda los cambios en la base de datos
-            repo.save(product);
-        } catch (Exception ex) {
-            // Muestra cualquier error que ocurra
-            System.out.println("Exception: " + ex.getMessage());
+    public String aumentarStock(@RequestParam int id,
+            @RequestParam(required = false) Integer cantidad,
+            RedirectAttributes redirectAttributes) {
+        if (cantidad == null || cantidad < 1) {
+            redirectAttributes.addFlashAttribute("error", "La cantidad debe ser al menos 1.");
+            return "redirect:/admin_producto";
         }
 
-        // Redirige a la página principal de productos
+        Product product = repo.findById(id).orElse(null);
+        if (product == null) {
+            redirectAttributes.addFlashAttribute("error", "Producto no encontrado.");
+            return "redirect:/admin_producto";
+        }
+
+        int currentStock = product.getQuantity() != null ? product.getQuantity() : 0;
+        long updatedStock = (long) currentStock + cantidad;
+        if (updatedStock > Integer.MAX_VALUE) {
+            redirectAttributes.addFlashAttribute("error", "La cantidad solicitada supera el límite permitido.");
+            return "redirect:/admin_producto";
+        }
+
+        product.setQuantity((int) updatedStock);
+        try {
+            repo.save(product);
+            redirectAttributes.addFlashAttribute("success", "Stock actualizado correctamente.");
+        } catch (DataAccessException ex) {
+            log.error("Failed to increase stock for product id={}", id, ex);
+            redirectAttributes.addFlashAttribute("error", "No se pudo actualizar el stock del producto.");
+        }
+
         return "redirect:/admin_producto";
     }
 
     /**
-     * Disminuye el stock de un producto específico según su ID.
-     * Si el resultado es menor a 0, se establece en 0.
-     *
-     * @param id        ID del producto al que se le disminuirá el stock
-     * @param cantidad  Cantidad de unidades a restar del inventario
-     * @return Redirección a la página principal de productos
+     * Decreases product stock by a positive integer quantity without allowing negative inventory.
      */
     @PostMapping("/disminuir")
-    public String disminuirStock(@RequestParam int id, @RequestParam int cantidad) {
-        try {
-            // Busca el producto por ID
-            Product product = repo.findById(id).get();
-
-            // Calcula la nueva cantidad asegurándose de que no sea menor que 0
-            int nuevaCantidad = product.getQuantity() - cantidad;
-            if (nuevaCantidad < 0) {
-                nuevaCantidad = 0;
-            }
-
-            // Establece la nueva cantidad
-            product.setQuantity(nuevaCantidad);
-
-            // Guarda los cambios en la base de datos
-            repo.save(product);
-        } catch (Exception ex) {
-            // Muestra cualquier error que ocurra
-            System.out.println("Exception: " + ex.getMessage());
+    public String disminuirStock(@RequestParam int id,
+            @RequestParam(required = false) Integer cantidad,
+            RedirectAttributes redirectAttributes) {
+        if (cantidad == null || cantidad < 1) {
+            redirectAttributes.addFlashAttribute("error", "La cantidad debe ser al menos 1.");
+            return "redirect:/admin_producto";
         }
 
-        // Redirige a la página principal de productos
+        Product product = repo.findById(id).orElse(null);
+        if (product == null) {
+            redirectAttributes.addFlashAttribute("error", "Producto no encontrado.");
+            return "redirect:/admin_producto";
+        }
+
+        int currentStock = product.getQuantity() != null ? product.getQuantity() : 0;
+        if (cantidad > currentStock) {
+            redirectAttributes.addFlashAttribute("error", "No hay suficiente stock disponible para reducir.");
+            return "redirect:/admin_producto";
+        }
+
+        product.setQuantity(currentStock - cantidad);
+        try {
+            repo.save(product);
+            redirectAttributes.addFlashAttribute("success", "Stock actualizado correctamente.");
+        } catch (DataAccessException ex) {
+            log.error("Failed to decrease stock for product id={}", id, ex);
+            redirectAttributes.addFlashAttribute("error", "No se pudo actualizar el stock del producto.");
+        }
+
         return "redirect:/admin_producto";
     }
 }

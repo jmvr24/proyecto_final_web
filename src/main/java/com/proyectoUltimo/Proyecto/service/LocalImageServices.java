@@ -81,6 +81,45 @@ public class LocalImageServices implements ImageService {
         return "/uploads/" + fileName;
     }
 
+    @Override
+    public void delete(String storedPath) {
+        if (storedPath == null || storedPath.isBlank()) {
+            return;
+        }
+        if (storedPath.indexOf('\0') >= 0) {
+            throw new IllegalArgumentException("Ruta de imagen inválida");
+        }
+
+        String candidate = storedPath.trim();
+        if (candidate.startsWith("/images/")) {
+            return;
+        }
+        if (candidate.startsWith("/uploads/")) {
+            candidate = candidate.substring("/uploads/".length());
+        }
+
+        if (candidate.isEmpty()
+                || ".".equals(candidate)
+                || candidate.contains("..")
+                || candidate.contains("/")
+                || candidate.contains("\\")
+                || candidate.contains(":")) {
+            throw new IllegalArgumentException("Ruta de imagen inválida");
+        }
+
+        Path baseDir = this.uploadDirectory.toAbsolutePath().normalize();
+        Path target = baseDir.resolve(candidate).normalize();
+        if (!target.startsWith(baseDir) || !baseDir.equals(target.getParent())) {
+            throw new IllegalArgumentException("Ruta de imagen inválida");
+        }
+
+        try {
+            Files.deleteIfExists(target);
+        } catch (IOException e) {
+            throw new IllegalStateException("Error eliminando la imagen", e);
+        }
+    }
+
     private byte[] readBoundedBytes(MultipartFile file) {
         try (InputStream inputStream = file.getInputStream();
              ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {

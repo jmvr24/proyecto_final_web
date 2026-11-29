@@ -1,21 +1,29 @@
 package com.proyectoUltimo.Proyecto.model;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import org.hibernate.Hibernate;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Date;
 import java.util.Objects;
 
 @Entity
-@Table(name="products")
+@Table(name = "products")
 public class Product {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
+    private Integer id;
     private String name;
     private String brand;
     private String category;
-    private double price;
+
+    @Column(precision = 12, scale = 2)
+    private BigDecimal price;
 
     @Column(columnDefinition = "TEXT")
     private String description;
@@ -23,16 +31,11 @@ public class Product {
     private String imageFileName;
     private Integer quantity;
 
-
-
-//Getters and Setters
-
-
-    public int getId() {
+    public Integer getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(Integer id) {
         this.id = id;
     }
 
@@ -60,11 +63,11 @@ public class Product {
         this.category = category;
     }
 
-    public double getPrice() {
+    public BigDecimal getPrice() {
         return price;
     }
 
-    public void setPrice(double price) {
+    public void setPrice(BigDecimal price) {
         this.price = price;
     }
 
@@ -99,19 +102,17 @@ public class Product {
     public void setQuantity(Integer quantity) {
         this.quantity = quantity;
     }
-    // En tu clase Product.java
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        Product product = (Product) o;
-        return id == product.id;
+        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
+        Product other = (Product) o;
+        return id != null && Objects.equals(id, other.getId());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id);
+        return Hibernate.getClass(this).hashCode();
     }
-
-
 }

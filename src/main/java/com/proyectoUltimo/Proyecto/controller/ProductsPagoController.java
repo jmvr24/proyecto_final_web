@@ -4,16 +4,14 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.proyectoUltimo.Proyecto.dto.CartItemRequest;
-import com.proyectoUltimo.Proyecto.model.Address;
 import com.proyectoUltimo.Proyecto.model.Order;
 import com.proyectoUltimo.Proyecto.model.OrderItem;
 import com.proyectoUltimo.Proyecto.model.PaymentForm;
-import com.proyectoUltimo.Proyecto.model.Product;
 import com.proyectoUltimo.Proyecto.model.User;
-import com.proyectoUltimo.Proyecto.repository.AddressRepository;
 import com.proyectoUltimo.Proyecto.repository.OrderRepository;
-import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
 import com.proyectoUltimo.Proyecto.repository.UserRepository;
+import com.proyectoUltimo.Proyecto.service.CheckoutService;
+import com.proyectoUltimo.Proyecto.service.CheckoutValidationException;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -28,17 +26,14 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import java.util.ArrayList;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Collection;
-import java.util.Date;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * Controller managing the academic sandbox checkout flow and order confirmation.
- * Validates cart items, product pricing, and inventory strictly server-side,
+ * Delegates transactional pricing, stock locking, and persistence to CheckoutService,
  * and enforces order ownership on confirmation views.
  */
 @Controller
@@ -47,28 +42,18 @@ public class ProductsPagoController {
     private static final Logger log = LoggerFactory.getLogger(ProductsPagoController.class);
     private static final TypeReference<List<CartItemRequest>> CART_LIST_TYPE = new TypeReference<>() {};
 
-    private static final String METHOD_SANDBOX_CARD = "SIMULADO_TARJETA";
-    private static final String METHOD_SANDBOX_PSE = "SIMULADO_PSE";
-    private static final String METHOD_CASH_ON_DELIVERY = "CONTRA_ENTREGA";
-
-    private static final String STATUS_SANDBOX_PAID = "SIMULADO_PAGADO";
-    private static final String STATUS_PENDING_DELIVERY = "PENDIENTE_ENTREGA";
-
-    private final ProductsRepository productRepository;
+    private final CheckoutService checkoutService;
     private final UserRepository userRepository;
     private final OrderRepository orderRepository;
-    private final AddressRepository addressRepository;
     private final ObjectMapper objectMapper;
 
-    public ProductsPagoController(ProductsRepository productRepository,
+    public ProductsPagoController(CheckoutService checkoutService,
                                   UserRepository userRepository,
                                   OrderRepository orderRepository,
-                                  AddressRepository addressRepository,
                                   ObjectMapper objectMapper) {
-        this.productRepository = productRepository;
+        this.checkoutService = checkoutService;
         this.userRepository = userRepository;
         this.orderRepository = orderRepository;
-        this.addressRepository = addressRepository;
         this.objectMapper = objectMapper;
     }
 
@@ -84,8 +69,7 @@ public class ProductsPagoController {
     }
 
     /**
-     * Validates shipping details, simulated payment method, cart items, catalog
-     * pricing, and available stock before creating the order and deducting inventory.
+     * Validates shipping details and delegates transactional order creation to CheckoutService.
      */
     @PostMapping("/pago")
     public String processPayment(@Valid @ModelAttribute("paymentForm") PaymentForm paymentForm,
@@ -115,96 +99,13 @@ public class ProductsPagoController {
             return "pago";
         }
 
-        if (cartItems == null || cartItems.isEmpty()) {
-            model.addAttribute("error", "No hay productos en el carrito.");
-            return "pago";
-        }
-
-        Map<Integer, Integer> consolidatedQuantities = new LinkedHashMap<>();
-        for (CartItemRequest item : cartItems) {
-            if (item == null || item.getId() == null || item.getId() <= 0
-                    || item.getCantidad() == null || item.getCantidad() < 1) {
-                model.addAttribute("error",
-                        "Cada producto del carrito debe tener un identificador válido y una cantidad mayor a cero.");
-                return "pago";
-            }
-
-            long mergedQty = (long) consolidatedQuantities.getOrDefault(item.getId(), 0) + item.getCantidad();
-            if (mergedQty > Integer.MAX_VALUE) {
-                model.addAttribute("error", "La cantidad solicitada supera el límite permitido.");
-                return "pago";
-            }
-            consolidatedQuantities.put(item.getId(), (int) mergedQty);
-        }
-
-        List<ValidatedCartLine> validatedLines = new ArrayList<>();
-        double totalAmount = 0.0;
-
-        for (Map.Entry<Integer, Integer> entry : consolidatedQuantities.entrySet()) {
-            Integer productId = entry.getKey();
-            int requestedQty = entry.getValue();
-
-            Product product = productRepository.findById(productId).orElse(null);
-            if (product == null) {
-                model.addAttribute("error", "Uno de los productos del carrito ya no existe en el catálogo.");
-                return "pago";
-            }
-
-            if (product.getPrice() <= 0 || !Double.isFinite(product.getPrice())) {
-                model.addAttribute("error",
-                        "El producto \"" + product.getName() + "\" no tiene un precio válido para la compra.");
-                return "pago";
-            }
-
-            if (product.getQuantity() == null || product.getQuantity() < requestedQty) {
-                int available = product.getQuantity() == null ? 0 : Math.max(0, product.getQuantity());
-                model.addAttribute("error",
-                        "Stock insuficiente para \"" + product.getName() + "\". Disponible: " + available + ".");
-                return "pago";
-            }
-
-            totalAmount += product.getPrice() * requestedQty;
-            validatedLines.add(new ValidatedCartLine(product, requestedQty));
-        }
-
-        if (validatedLines.isEmpty() || totalAmount <= 0 || !Double.isFinite(totalAmount)) {
-            model.addAttribute("error", "El total del pedido debe ser mayor a cero.");
-            return "pago";
-        }
-
         try {
-            Address address = buildShippingAddress(paymentForm, user);
-            Address savedAddress = addressRepository.save(address);
-            Address effectiveAddress = savedAddress != null ? savedAddress : address;
-
-            Order order = buildOrder(user, effectiveAddress, paymentForm.getPaymentMethod());
-            List<OrderItem> orderItems = new ArrayList<>();
-
-            for (ValidatedCartLine line : validatedLines) {
-                Product product = line.product();
-                int qty = line.requestedQuantity();
-
-                OrderItem orderItem = new OrderItem();
-                orderItem.setOrder(order);
-                orderItem.setProduct(product);
-                orderItem.setQuantity(qty);
-                orderItem.setPrice(product.getPrice());
-                orderItems.add(orderItem);
-
-                product.setQuantity(product.getQuantity() - qty);
-                productRepository.save(product);
-            }
-
-            order.setTotalAmount(totalAmount);
-            order.setOrderItems(orderItems);
-            Order savedOrder = orderRepository.save(order);
-            String transactionId = (savedOrder != null && savedOrder.getTransactionId() != null)
-                    ? savedOrder.getTransactionId()
-                    : order.getTransactionId();
-
+            Order savedOrder = checkoutService.processCheckout(user, paymentForm, cartItems);
             session.removeAttribute("carrito");
-
-            return "redirect:/confirmacion?transactionId=" + transactionId;
+            return "redirect:/confirmacion?transactionId=" + savedOrder.getTransactionId();
+        } catch (CheckoutValidationException e) {
+            model.addAttribute("error", e.getMessage());
+            return "pago";
         } catch (RuntimeException e) {
             log.error("Unexpected error while persisting sandbox order for user {}", user.getEmail(), e);
             model.addAttribute("error", "No fue posible procesar el pedido en este momento. Intenta nuevamente.");
@@ -248,8 +149,27 @@ public class ProductsPagoController {
             throw new AccessDeniedException("No tiene permiso para ver esta orden");
         }
 
+        BigDecimal subtotal = calculateSubtotal(order.getOrderItems());
+        BigDecimal total = order.getTotalAmount() != null
+                ? order.getTotalAmount().setScale(2, RoundingMode.HALF_UP)
+                : subtotal.add(CheckoutService.SHIPPING_COST).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal shippingCost = total.subtract(subtotal).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+
         model.addAttribute("order", order);
+        model.addAttribute("subtotal", subtotal);
+        model.addAttribute("shippingCost", shippingCost);
         return "confirmacion";
+    }
+
+    private BigDecimal calculateSubtotal(List<OrderItem> items) {
+        if (items == null || items.isEmpty()) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        return items.stream()
+                .filter(item -> item != null && item.getPrice() != null && item.getQuantity() != null)
+                .map(item -> item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
     private User resolveAuthenticatedUser(Authentication authentication) {
@@ -289,42 +209,5 @@ public class ProductsPagoController {
             return objectMapper.convertValue(sessionCart, CART_LIST_TYPE);
         }
         throw new IllegalArgumentException("Unsupported session cart payload");
-    }
-
-    private Address buildShippingAddress(PaymentForm paymentForm, User user) {
-        Address address = new Address();
-        address.setUser(user);
-        address.setStreet(paymentForm.getAddress().trim());
-        address.setCity(paymentForm.getCity().trim());
-        address.setState(paymentForm.getState().trim());
-        address.setCountry(paymentForm.getCountry().trim());
-        address.setPostalCode(paymentForm.getPostalCode().trim());
-        address.setIsDefault(paymentForm.isSaveInfo());
-        return address;
-    }
-
-    private Order buildOrder(User user, Address address, String paymentMethodCode) {
-        Order order = new Order();
-        order.setUser(user);
-        order.setOrderDate(new Date());
-        order.setStatus(METHOD_CASH_ON_DELIVERY.equals(paymentMethodCode)
-                ? STATUS_PENDING_DELIVERY
-                : STATUS_SANDBOX_PAID);
-        order.setShippingAddress(address);
-        order.setPaymentMethod(mapPaymentMethodLabel(paymentMethodCode));
-        order.setTransactionId(UUID.randomUUID().toString());
-        return order;
-    }
-
-    private String mapPaymentMethodLabel(String paymentMethodCode) {
-        return switch (paymentMethodCode) {
-            case METHOD_SANDBOX_CARD -> "Simulación Sandbox (Tarjeta)";
-            case METHOD_SANDBOX_PSE -> "Simulación Sandbox (PSE)";
-            case METHOD_CASH_ON_DELIVERY -> "Contra entrega";
-            default -> throw new IllegalArgumentException("Método de pago no permitido");
-        };
-    }
-
-    private record ValidatedCartLine(Product product, int requestedQuantity) {
     }
 }

@@ -1,8 +1,15 @@
 package com.proyectoUltimo.Proyecto.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.*;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "order_items")
@@ -20,9 +27,10 @@ public class OrderItem {
     private Product product;
 
     private Integer quantity;
-    private Double price;
 
-    // Getters y Setters
+    @Column(precision = 12, scale = 2)
+    private BigDecimal price;
+
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
     public Order getOrder() { return order; }
@@ -31,6 +39,6 @@ public class OrderItem {
     public void setProduct(Product product) { this.product = product; }
     public Integer getQuantity() { return quantity; }
     public void setQuantity(Integer quantity) { this.quantity = quantity; }
-    public Double getPrice() { return price; }
-    public void setPrice(Double price) { this.price = price; }
+    public BigDecimal getPrice() { return price; }
+    public void setPrice(BigDecimal price) { this.price = price; }
 }

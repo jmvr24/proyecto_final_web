@@ -10,6 +10,7 @@ import com.proyectoUltimo.Proyecto.repository.AddressRepository;
 import com.proyectoUltimo.Proyecto.repository.OrderRepository;
 import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
 import com.proyectoUltimo.Proyecto.repository.UserRepository;
+import com.proyectoUltimo.Proyecto.service.CheckoutServiceImpl;
 import com.proyectoUltimo.Proyecto.service.CustomSuccesHandler;
 import com.proyectoUltimo.Proyecto.service.CustomUserDetail;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,6 +32,7 @@ import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -44,7 +47,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(ProductsPagoController.class)
-@Import({ SecurityConfig.class, CustomSuccesHandler.class })
+@Import({ SecurityConfig.class, CustomSuccesHandler.class, CheckoutServiceImpl.class })
 class CheckoutSecurityTest {
 
     @Autowired
@@ -77,11 +80,11 @@ class CheckoutSecurityTest {
         return new User("admin@test.com", "hash", "ADMIN", "Admin Demo");
     }
 
-    private static Product sampleProduct(int id, String name, double price, int quantity) {
+    private static Product sampleProduct(Integer id, String name, String price, int quantity) {
         Product product = new Product();
         product.setId(id);
         product.setName(name);
-        product.setPrice(price);
+        product.setPrice(new BigDecimal(price));
         product.setQuantity(quantity);
         return product;
     }
@@ -95,14 +98,14 @@ class CheckoutSecurityTest {
         address.setCountry("Colombia");
         address.setPostalCode("410001");
 
-        Product product = sampleProduct(1, "Mojarra Frita", 25000.0, 5);
+        Product product = sampleProduct(1, "Mojarra Frita", "25000.00", 5);
 
         Order order = new Order();
         order.setId(42);
         order.setUser(owner);
         order.setTransactionId(transactionId);
         order.setShippingAddress(address);
-        order.setTotalAmount(50000.0);
+        order.setTotalAmount(new BigDecimal("55000.00"));
         order.setStatus("SIMULADO_PAGADO");
         order.setPaymentMethod("Simulación Sandbox (Tarjeta)");
 
@@ -110,7 +113,7 @@ class CheckoutSecurityTest {
         item.setOrder(order);
         item.setProduct(product);
         item.setQuantity(2);
-        item.setPrice(25000.0);
+        item.setPrice(new BigDecimal("25000.00"));
         order.setOrderItems(List.of(item));
 
         return order;
@@ -167,15 +170,15 @@ class CheckoutSecurityTest {
                 .andExpect(model().attributeExists("error", "user"));
 
         verify(orderRepository, never()).save(any());
-        verify(productsRepository, never()).save(any());
+        verify(productsRepository, never()).decrementStockIfAvailable(any(), anyInt());
         verify(addressRepository, never()).save(any());
     }
 
     @Test
     void checkoutRejectsInsufficientStockAfterConsolidatingDuplicateProductIds() throws Exception {
         User owner = ownerUser();
-        Product productOne = sampleProduct(1, "Mojarra Frita", 25000.0, 3);
-        Product productTwo = sampleProduct(2, "Limonada Natural", 8000.0, 10);
+        Product productOne = sampleProduct(1, "Mojarra Frita", "25000.00", 3);
+        Product productTwo = sampleProduct(2, "Limonada Natural", "8000.00", 10);
 
         when(userRepository.findByEmailIgnoreCase("cliente@test.com")).thenReturn(owner);
         when(productsRepository.findById(1)).thenReturn(Optional.of(productOne));
@@ -199,10 +202,8 @@ class CheckoutSecurityTest {
                 .andExpect(model().attributeExists("error", "user"));
 
         verify(addressRepository, never()).save(any());
-        verify(productsRepository, never()).save(any());
+        verify(productsRepository, never()).decrementStockIfAvailable(any(), anyInt());
         verify(orderRepository, never()).save(any());
-        assertEquals(3, productOne.getQuantity());
-        assertEquals(10, productTwo.getQuantity());
     }
 
     @Test
@@ -240,7 +241,7 @@ class CheckoutSecurityTest {
                 .andExpect(model().attributeExists("error", "user"));
 
         verify(addressRepository, never()).save(any());
-        verify(productsRepository, never()).save(any());
+        verify(productsRepository, never()).decrementStockIfAvailable(any(), anyInt());
         verify(orderRepository, never()).save(any());
     }
 
@@ -266,22 +267,22 @@ class CheckoutSecurityTest {
                         "paymentForm", "paymentMethod", "address", "city", "postalCode"));
 
         verify(addressRepository, never()).save(any());
-        verify(productsRepository, never()).save(any());
+        verify(productsRepository, never()).decrementStockIfAvailable(any(), anyInt());
         verify(orderRepository, never()).save(any());
     }
 
     @Test
-    void validSandboxCheckoutIgnoresTamperedClientPriceDeductsStockAndRedirects() throws Exception {
+    void validSandboxCheckoutIgnoresTamperedClientPriceDeductsStockAddsCanonicalShippingAndRedirects() throws Exception {
         User owner = ownerUser();
-        Product product = sampleProduct(1, "Mojarra Frita", 32000.0, 5);
+        Product product = sampleProduct(1, "Mojarra Frita", "32000.00", 5);
 
         when(userRepository.findByEmailIgnoreCase("cliente@test.com")).thenReturn(owner);
         when(productsRepository.findById(1)).thenReturn(Optional.of(product));
+        when(productsRepository.decrementStockIfAvailable(1, 2)).thenReturn(1);
         when(addressRepository.save(any(Address.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(productsRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        // Client attempts to tamper price down to 0.01; server must resolve price from DB.
+        // Client attempts to tamper price down to 0.01; server must resolve BigDecimal price + single $5000 shipping.
         String tamperedCartJson = "[{\"id\":1,\"cantidad\":2,\"precio\":0.01,\"nombre\":\"Tampered\"}]";
 
         MvcResult result = mockMvc.perform(post("/pago")
@@ -297,20 +298,18 @@ class CheckoutSecurityTest {
                 .andExpect(status().is3xxRedirection())
                 .andReturn();
 
-        ArgumentCaptor<Product> productCaptor = ArgumentCaptor.forClass(Product.class);
-        verify(productsRepository).save(productCaptor.capture());
-        assertEquals(3, productCaptor.getValue().getQuantity());
+        verify(productsRepository).decrementStockIfAvailable(1, 2);
 
         ArgumentCaptor<Order> orderCaptor = ArgumentCaptor.forClass(Order.class);
         verify(orderRepository).save(orderCaptor.capture());
         Order savedOrder = orderCaptor.getValue();
 
-        assertEquals(64000.0, savedOrder.getTotalAmount(), 0.001);
+        assertEquals(0, new BigDecimal("69000.00").compareTo(savedOrder.getTotalAmount()));
         assertEquals("SIMULADO_PAGADO", savedOrder.getStatus());
         assertEquals("Simulación Sandbox (Tarjeta)", savedOrder.getPaymentMethod());
         assertEquals(1, savedOrder.getOrderItems().size());
         assertEquals(2, savedOrder.getOrderItems().get(0).getQuantity());
-        assertEquals(32000.0, savedOrder.getOrderItems().get(0).getPrice(), 0.001);
+        assertEquals(0, new BigDecimal("32000.00").compareTo(savedOrder.getOrderItems().get(0).getPrice()));
         assertNotNull(savedOrder.getTransactionId());
         assertEquals("/confirmacion?transactionId=" + savedOrder.getTransactionId(),
                 result.getResponse().getRedirectedUrl());
@@ -319,12 +318,12 @@ class CheckoutSecurityTest {
     @Test
     void cashOnDeliveryCheckoutSetsPendingDeliveryStatus() throws Exception {
         User owner = ownerUser();
-        Product product = sampleProduct(1, "Mojarra Frita", 20000.0, 4);
+        Product product = sampleProduct(1, "Mojarra Frita", "20000.00", 4);
 
         when(userRepository.findByEmailIgnoreCase("cliente@test.com")).thenReturn(owner);
         when(productsRepository.findById(1)).thenReturn(Optional.of(product));
+        when(productsRepository.decrementStockIfAvailable(1, 1)).thenReturn(1);
         when(addressRepository.save(any(Address.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(productsRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
 
         mockMvc.perform(post("/pago")
@@ -343,10 +342,11 @@ class CheckoutSecurityTest {
         verify(orderRepository).save(orderCaptor.capture());
         assertEquals("PENDIENTE_ENTREGA", orderCaptor.getValue().getStatus());
         assertEquals("Contra entrega", orderCaptor.getValue().getPaymentMethod());
+        assertEquals(0, new BigDecimal("25000.00").compareTo(orderCaptor.getValue().getTotalAmount()));
     }
 
     @Test
-    void confirmationBlocksDifferentUserWith403AndAllowsOwnerAndAdmin() throws Exception {
+    void confirmationBlocksDifferentUserWith403AndExposesSubtotalAndShippingToOwnerAndAdmin() throws Exception {
         User owner = ownerUser();
         User other = otherUser();
         User admin = adminUser();
@@ -354,28 +354,27 @@ class CheckoutSecurityTest {
 
         when(orderRepository.findByTransactionId("tx-owner-123")).thenReturn(order);
 
-        // Different regular user attempting IDOR must receive 403 Forbidden.
         mockMvc.perform(get("/confirmacion")
                         .param("transactionId", "tx-owner-123")
                         .with(user(new CustomUserDetail(other))))
                 .andExpect(status().isForbidden());
 
-        // Order owner (case-insensitive email comparison) receives 200 OK.
         User upperCaseOwner = new User("CLIENTE@test.com", "hash", "USER", "Cliente Demo");
         mockMvc.perform(get("/confirmacion")
                         .param("transactionId", "tx-owner-123")
                         .with(user(new CustomUserDetail(upperCaseOwner))))
                 .andExpect(status().isOk())
                 .andExpect(view().name("confirmacion"))
-                .andExpect(model().attributeExists("order"));
+                .andExpect(model().attributeExists("order", "subtotal", "shippingCost"))
+                .andExpect(model().attribute("subtotal", new BigDecimal("50000.00")))
+                .andExpect(model().attribute("shippingCost", new BigDecimal("5000.00")));
 
-        // Administrator also receives 200 OK.
         mockMvc.perform(get("/confirmacion")
                         .param("transactionId", "tx-owner-123")
                         .with(user(new CustomUserDetail(admin))))
                 .andExpect(status().isOk())
                 .andExpect(view().name("confirmacion"))
-                .andExpect(model().attributeExists("order"));
+                .andExpect(model().attributeExists("order", "subtotal", "shippingCost"));
     }
 
     @Test

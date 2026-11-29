@@ -1,158 +1,95 @@
 package com.proyectoUltimo.Proyecto.dto;
 
-import jakarta.validation.constraints.*;
-import org.springframework.web.multipart.MultipartFile;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import java.math.BigDecimal;
 
 /**
- * Clase ProductDto (Data Transfer Object) que representa los datos necesarios
- * para crear o actualizar un producto dentro del sistema.
- * Contiene validaciones para garantizar que los datos cumplan con las reglas del negocio.
-
- * Usada para transferir datos entre el front-end y el back-end.
- *
- * @author Juan Manuel Villalba Rincón
- * @version 1.0
+ * Data Transfer Object used to create and edit catalog products.
  */
 public class ProductDto {
 
-    // Nombre del producto (obligatorio)
-    @NotEmpty(message = "The name is required")
+    @NotBlank(message = "El nombre es obligatorio")
     private String name;
 
-    // Marca del producto (obligatoria)
-    @NotEmpty(message = "The brand is required")
+    @NotBlank(message = "La marca es obligatoria")
     private String brand;
 
-    // Categoría del producto (obligatoria)
-    @NotEmpty(message = "The category is required")
+    @NotBlank(message = "La categoría es obligatoria")
     private String category;
 
-    // Precio del producto (mínimo 0)
-    @Min(0)
-    private double price;
+    @NotNull(message = "El precio es obligatorio")
+    @DecimalMin(value = "0.01", message = "El precio debe ser mayor a cero")
+    @Digits(integer = 10, fraction = 2, message = "El precio debe tener máximo 2 decimales")
+    private BigDecimal price;
 
-    // Descripción del producto (mínimo 10 y máximo 2000 caracteres)
-    @Size(min = 10, message = "The description should be at least 10 characters")
-    @Size(max = 2000, message = "The description cannot exceed 2000 characters")
+    @NotBlank(message = "La descripción es obligatoria")
+    @Size(min = 10, max = 2000, message = "La descripción debe tener entre 10 y 2000 caracteres")
     private String description;
 
-    // Imagen del producto enviada desde el formulario (archivo)
     private String imageFile;
 
-    // Cantidad disponible del producto (mínimo 0, valor por defecto 0)
+    @NotNull(message = "La cantidad es obligatoria")
     @Min(value = 0, message = "La cantidad no puede ser negativa")
     private Integer quantity = 0;
 
-    // ===================== Getters y Setters ========================
-
-    /**
-     * Obtiene el nombre del producto.
-     * @return Nombre del producto
-     */
     public String getName() {
         return name;
     }
 
-    /**
-     * Establece el nombre del producto.
-     * @param name Nombre nuevo del producto
-     */
     public void setName(String name) {
         this.name = name;
     }
 
-    /**
-     * Obtiene la marca del producto.
-     * @return Marca del producto
-     */
     public String getBrand() {
         return brand;
     }
 
-    /**
-     * Establece la marca del producto.
-     * @param brand Nueva marca del producto
-     */
     public void setBrand(String brand) {
         this.brand = brand;
     }
 
-    /**
-     * Obtiene la categoría del producto.
-     * @return Categoría actual
-     */
     public String getCategory() {
         return category;
     }
 
-    /**
-     * Establece la categoría del producto.
-     * @param category Nueva categoría
-     */
     public void setCategory(String category) {
         this.category = category;
     }
 
-    /**
-     * Obtiene el precio del producto.
-     * @return Precio actual
-     */
-    public double getPrice() {
+    public BigDecimal getPrice() {
         return price;
     }
 
-    /**
-     * Establece un nuevo precio para el producto.
-     * @param price Precio nuevo
-     */
-    public void setPrice(double price) {
+    public void setPrice(BigDecimal price) {
         this.price = price;
     }
 
-    /**
-     * Obtiene la descripción del producto.
-     * @return Descripción
-     */
     public String getDescription() {
         return description;
     }
 
-    /**
-     * Establece una nueva descripción para el producto.
-     * @param description Nueva descripción
-     */
     public void setDescription(String description) {
         this.description = description;
     }
 
-    /**
-     * Obtiene el archivo de imagen del producto.
-     * @return Imagen como MultipartFile
-     */
     public String getImageFile() {
         return imageFile;
     }
 
-    /**
-     * Establece un nuevo archivo de imagen para el producto.
-     * @param imageFile Archivo de imagen
-     */
     public void setImageFile(String imageFile) {
         this.imageFile = imageFile;
     }
 
-    /**
-     * Obtiene la cantidad disponible del producto.
-     * @return Cantidad actual
-     */
     public Integer getQuantity() {
         return quantity;
     }
 
-    /**
-     * Establece la cantidad disponible del producto.
-     * @param quantity Nueva cantidad
-     */
     public void setQuantity(Integer quantity) {
         this.quantity = quantity;
     }

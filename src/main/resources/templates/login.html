@@ -22,10 +22,12 @@
 
 			<!-- Mensajes de error/logout -->
 			<div class="container">
+				<div class="message alert alert-success text-center"
+					th:if="${param.registered}">Registro exitoso. Ahora puedes iniciar sesión.</div>
 				<div class="message alert alert-danger text-center"
 					th:if="${param.error}">¡Usuario o Contraseña Inválidos!</div>
 				<div class="message alert alert-info text-center"
-					th:if="${param.logout}">¡Sesión Cerrrada Correctamente!</div>
+					th:if="${param.logout}">¡Sesión Cerrada Correctamente!</div>
 			</div>
 
 			<form th:action="@{/login}" method="POST">

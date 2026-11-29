@@ -44,6 +44,14 @@
 								th:errorclass="text-danger" th:errors="${clientDto.fullname}"></p>
 						</div>
 						<div class="mb-3">
+							<label for="password" class="form-label">Contraseña</label>
+							<input type="password" th:field="*{password}"
+								class="form-control" id="password" autocomplete="new-password"
+								minlength="8" maxlength="72" required>
+							<p th:if="${#fields.hasErrors('password')}"
+								th:errorclass="text-danger" th:errors="*{password}"></p>
+						</div>
+						<div class="mb-3">
 							<label for="role" class="form-label">Rol</label> <select
 								th:field="${clientDto.role}" class="form-select" id="role"
 								required>

@@ -41,18 +41,16 @@ public class UserController {
     }
 
     /**
-     * Guarda los datos del usuario enviado desde el formulario de registro.
+     * Persists a newly registered user account and redirects to login on success.
      *
-     * @param registerRequestDto Objeto con los datos ingresados por el usuario.
-     * @param result Resultado de validación Bean Validation.
-     * @param model Objeto para enviar mensajes a la vista.
-     * @return La vista del formulario de registro si hay errores, o inicio tras éxito.
+     * @param registerRequestDto validated registration payload
+     * @param result             Bean Validation binding result
+     * @return registration view on error, or PRG redirect to {@code /login?registered}
      */
     @PostMapping("/registration")
     public String saveUsers(
             @Valid @ModelAttribute("user") RegisterRequestDto registerRequestDto,
-            BindingResult result,
-            Model model) {
+            BindingResult result) {
         if (result.hasErrors()) {
             return "register";
         }
@@ -64,8 +62,7 @@ public class UserController {
             return "register";
         }
 
-        model.addAttribute("message", "¡Registro exitoso, ahora puedes iniciar sesión y hacer tu pedido!");
-        return "index";
+        return "redirect:/login?registered";
     }
 
     /**

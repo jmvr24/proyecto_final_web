@@ -3,164 +3,150 @@ package com.proyectoUltimo.Proyecto.controller;
 import com.proyectoUltimo.Proyecto.dto.ClientDto;
 import com.proyectoUltimo.Proyecto.model.User;
 import com.proyectoUltimo.Proyecto.repository.UserRepository;
-import com.proyectoUltimo.Proyecto.service.UsReportService;
-import jakarta.servlet.http.HttpServletResponse;
+import com.proyectoUltimo.Proyecto.service.UserPdfReportService;
 import jakarta.validation.Valid;
-import net.sf.jasperreports.engine.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.ResourceLoader;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import javax.sql.DataSource;
-import java.io.OutputStream;
-import java.sql.Connection;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.Locale;
 
 /**
- * Controlador encargado de la gestión de usuarios del sistema por parte del
- * administrador. Permite crear, listar, eliminar, visualizar y generar reportes
- * de usuarios.
+ * Administrative MVC controller for listing, creating, viewing, deleting,
+ * and exporting registered users.
  */
 @Controller
 @PreAuthorize("hasAuthority('ADMIN')")
 public class ClienteController {
 
-	@Autowired
-	private UserRepository userRepository;
+    @Autowired
+    private UserRepository userRepository;
 
-	@Autowired
-	private ResourceLoader resourceLoader;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
-	@Autowired
-	private DataSource dataSource;
+    @Autowired
+    private UserPdfReportService userPdfReportService;
 
-	@Autowired
-	private UsReportService usReportService;
+    /**
+     * Renders the administrative users table ordered by descending ID.
+     *
+     * @param model view model
+     * @return view name {@code "admin_user"}
+     */
+    @GetMapping("/admin_user")
+    public String pageCliente(Model model) {
+        var users = userRepository.findAll(Sort.by(Sort.Direction.DESC, "id"));
+        model.addAttribute("users", users);
+        return "admin_user";
+    }
 
-	/**
-	 * Muestra la página de administración de usuarios con la lista completa.
-	 *
-	 * @param model Modelo que lleva los datos a la vista.
-	 * @return Nombre de la vista "admin_user".
-	 */
-	@GetMapping("/admin_user")
-	public String pageCliente(Model model) {
-		var user = userRepository.findAll(Sort.by(Sort.Direction.DESC, "id")); // Ordena por ID descendente
-		model.addAttribute("users", user); // Añade lista de usuarios al modelo
-		return "admin_user"; // Devuelve la vista correspondiente
-	}
+    /**
+     * Renders the user creation form.
+     *
+     * @param model view model
+     * @return view name {@code "create"}
+     */
+    @GetMapping("/create")
+    public String createClient(Model model) {
+        ClientDto clientDto = new ClientDto();
+        model.addAttribute("clientDto", clientDto);
+        return "create";
+    }
 
-	/**
-	 * Muestra el formulario para crear un nuevo usuario.
-	 *
-	 * @param model Modelo para pasar el DTO vacío.
-	 * @return Nombre de la vista "create".
-	 */
-	@GetMapping("/create")
-	public String createClient(Model model) {
-		ClientDto clientDto = new ClientDto(); // Crea objeto DTO vacío
-		model.addAttribute("clientDto", clientDto); // Lo agrega al modelo para el formulario
-		return "create";
-	}
+    /**
+     * Validates and creates a new user account with an encoded password.
+     *
+     * @param clientDto validated form payload
+     * @param result    binding and validation result
+     * @return redirect to {@code /admin_user} on success, or {@code "create"} on error
+     */
+    @PostMapping("/create")
+    public String createClient(@Valid @ModelAttribute ClientDto clientDto, BindingResult result) {
+        String normalizedEmail = clientDto.getEmail() == null
+                ? ""
+                : clientDto.getEmail().trim().toLowerCase(Locale.ROOT);
 
-	/**
-	 * Procesa el formulario de creación de usuario. Valida duplicados y errores
-	 * antes de guardar.
-	 *
-	 * @param clientDto Datos del formulario.
-	 * @param result    Resultado de la validación.
-	 * @return Redirección o recarga de la vista según validación.
-	 */
-	@PostMapping("/create")
-	public String createClient(@Valid @ModelAttribute ClientDto clientDto, BindingResult result) {
-		String normalizedEmail = clientDto.getEmail() == null
-				? ""
-				: clientDto.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+        if (!normalizedEmail.isEmpty() && userRepository.findByEmailIgnoreCase(normalizedEmail) != null) {
+            result.addError(new FieldError("clientDto", "email", clientDto.getEmail(), false, null, null,
+                    "El correo ya está registrado"));
+        }
 
-		// Verifica si el email ya está en uso
-		if (!normalizedEmail.isEmpty() && userRepository.findByEmailIgnoreCase(normalizedEmail) != null) {
-			result.addError(new FieldError("clientDto", "email", clientDto.getEmail(), false, null, null,
-					"El email ya esta usado"));
-		}
+        if (result.hasErrors()) {
+            return "create";
+        }
 
-		// Si hay errores, vuelve a mostrar el formulario
-		if (result.hasErrors()) {
-			return "/create";
-		}
+        User user = new User();
+        user.setEmail(normalizedEmail);
+        user.setPassword(passwordEncoder.encode(clientDto.getPassword()));
+        user.setFullname(clientDto.getFullname().trim());
+        user.setRole(clientDto.getRole());
 
-		// Crea un nuevo usuario a partir de los datos del DTO
-		User user = new User();
-		user.setEmail(normalizedEmail);
-		user.setFullname(clientDto.getFullname().trim());
-		user.setRole(clientDto.getRole());
+        userRepository.save(user);
 
-		userRepository.save(user); // Guarda el nuevo usuario en la base de datos
+        return "redirect:/admin_user";
+    }
 
-		return "redirect:/admin_user"; // Redirige a la lista de usuarios
-	}
+    /**
+     * Deletes a user by ID, handling referential integrity violations gracefully.
+     *
+     * @param id                 user ID
+     * @param redirectAttributes flash attributes for user feedback
+     * @return redirect to {@code /admin_user}
+     */
+    @PostMapping("/admin_user/eliminar/{id}")
+    public String eliminarUsuario(@PathVariable("id") Integer id, RedirectAttributes redirectAttributes) {
+        try {
+            userRepository.deleteById(id);
+            userRepository.flush();
+            redirectAttributes.addFlashAttribute("success", "Usuario eliminado correctamente.");
+        } catch (DataIntegrityViolationException ex) {
+            redirectAttributes.addFlashAttribute("error",
+                    "No se puede eliminar el usuario porque tiene pedidos o direcciones asociadas.");
+        }
+        return "redirect:/admin_user";
+    }
 
-	/**
-	 * Elimina un usuario por su ID.
-	 *
-	 * @param id ID del usuario a eliminar.
-	 * @return Redirección a la lista de usuarios.
-	 */
-	@PostMapping("/admin_user/eliminar/{id}")
-	public String eliminarUsuario(@PathVariable("id") Integer id) {
-		userRepository.deleteById(id); // Elimina el usuario por ID
-		return "redirect:/admin_user"; // Redirige de vuelta a la lista
-	}
+    /**
+     * Displays a single user's profile view.
+     *
+     * @param id    user ID
+     * @param model view model
+     * @return view name {@code "user"}
+     */
+    @GetMapping("/admin_user/perfil/{id}")
+    public String verPerfilUsuario(@PathVariable Integer id, Model model) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("ID inválido: " + id));
+        model.addAttribute("user", user);
+        return "user";
+    }
 
-	/**
-	 * Muestra el perfil de un usuario específico.
-	 *
-	 * @param id    ID del usuario.
-	 * @param model Modelo para pasar los datos a la vista.
-	 * @return Nombre de la vista "user".
-	 */
-	@GetMapping("/admin_user/perfil/{id}")
-	public String verPerfilUsuario(@PathVariable Integer id, Model model) {
-		// Busca el usuario o lanza excepción si no lo encuentra
-		User user = userRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("ID inválido: " + id));
-		model.addAttribute("user", user); // Agrega al modelo
-		return "user"; // Muestra la vista de perfil
-	}
-
-	/**
-	 * Genera un reporte PDF con los datos de los usuarios.
-	 *
-	 * @param response Objeto HttpServletResponse para escribir el PDF.
-	 * @throws Exception Si ocurre un error en el proceso del reporte.
-	 */
-	@GetMapping("/admin_user/reporte")
-	public void generarReporte(HttpServletResponse response) throws Exception {
-		response.setContentType("application/pdf");
-		response.setHeader("Content-Disposition", "attachment; filename=\"users.pdf\"");
-
-		JasperReport report = JasperCompileManager
-				.compileReport(resourceLoader.getResource("classpath:users.jrxml").getInputStream());
-
-		Map<String, Object> parameters = new HashMap<>();
-		parameters.put("REPORT_TITLE", "Reporte de Usuarios");
-		parameters.put("IMAGE_PATH", "src/main/resources/logo_avenidarivera.jpeg");
-
-		try (Connection connection = dataSource.getConnection()) {
-			JasperPrint jasperPrint = JasperFillManager.fillReport(report, parameters, connection);
-
-			OutputStream out = response.getOutputStream();
-			JasperExportManager.exportReportToPdfStream(jasperPrint, out);
-			out.flush();
-			out.close();
-		} catch (Exception e) {
-			e.printStackTrace();
-			throw new Exception("Error al generar el reporte: " + e.getMessage()); // Lanza error si ocurre
-		}
-	}
+    /**
+     * Generates and returns the registered users PDF report after rendering succeeds.
+     *
+     * @return PDF document response entity
+     */
+    @GetMapping("/admin_user/reporte")
+    public ResponseEntity<byte[]> generarReporte() {
+        byte[] pdfBytes = userPdfReportService.generateUsersPdf();
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"users.pdf\"")
+                .body(pdfBytes);
+    }
 }

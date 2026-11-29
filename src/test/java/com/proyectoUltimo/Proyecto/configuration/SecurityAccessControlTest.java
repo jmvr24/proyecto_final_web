@@ -9,13 +9,16 @@ import com.proyectoUltimo.Proyecto.service.CustomSuccesHandler;
 import com.proyectoUltimo.Proyecto.service.CustomUserDetail;
 import com.proyectoUltimo.Proyecto.service.ImageService;
 import com.proyectoUltimo.Proyecto.service.UsReportService;
+import com.proyectoUltimo.Proyecto.service.UserPdfReportService;
 import com.proyectoUltimo.Proyecto.service.UserService;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.datasource.AbstractDataSource;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -28,6 +31,10 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -95,6 +102,9 @@ class SecurityAccessControlTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private UserPdfReportService userPdfReportService;
 
     private static CustomUserDetail regularUser() {
         return new CustomUserDetail(new User("cliente@test.com", "hash", "USER", "Cliente Demo"));
@@ -215,5 +225,55 @@ class SecurityAccessControlTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/?logout=true"))
                 .andExpect(cookie().maxAge("JSESSIONID", 0));
+    }
+
+    @Test
+    void adminCreateEncodesPasswordAndRejectsDuplicateEmailWithoutLeadingSlashView() throws Exception {
+        CustomUserDetail admin = adminUser();
+        when(userRepository.findByEmailIgnoreCase("duplicado@test.com"))
+                .thenReturn(new User("duplicado@test.com", "hash", "USER", "Existente"));
+
+        mockMvc.perform(post("/create")
+                        .with(user(admin))
+                        .with(csrf())
+                        .param("email", "duplicado@test.com")
+                        .param("fullname", "Usuario Duplicado")
+                        .param("role", "USER")
+                        .param("password", "Password123!"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("create"))
+                .andExpect(model().attributeHasFieldErrors("clientDto", "email"));
+
+        when(userRepository.findByEmailIgnoreCase("nuevo@test.com")).thenReturn(null);
+
+        mockMvc.perform(post("/create")
+                        .with(user(admin))
+                        .with(csrf())
+                        .param("email", "Nuevo@Test.com")
+                        .param("fullname", "Nuevo Usuario")
+                        .param("role", "USER")
+                        .param("password", "Password123!"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin_user"));
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        User saved = captor.getValue();
+        assertEquals("nuevo@test.com", saved.getEmail());
+        assertNotNull(saved.getPassword());
+        assertNotEquals("Password123!", saved.getPassword());
+        assertTrue(saved.getPassword().startsWith("$2"));
+    }
+
+    @Test
+    void adminDeleteUserHandlesDataIntegrityViolationWithFlashError() throws Exception {
+        CustomUserDetail admin = adminUser();
+        doThrow(new DataIntegrityViolationException("FK constraint"))
+                .when(userRepository).deleteById(77);
+
+        mockMvc.perform(post("/admin_user/eliminar/77").with(user(admin)).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin_user"))
+                .andExpect(flash().attributeExists("error"));
     }
 }

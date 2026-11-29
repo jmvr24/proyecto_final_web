@@ -40,9 +40,15 @@
 	<h2>Usuarios Registrados</h2>
 	<div class="container mb-3 text-end">
 		<a class="btn btn-primary" href="/create">Nuevo Usuario</a> <a
-			class="btn btn-secondary" href="admin_user/reporte">Reporte</a>
+			class="btn btn-secondary" th:href="@{/admin_user/reporte}">Reporte</a>
 	</div>
 
+	<div class="container mb-3" th:if="${error != null or success != null}">
+		<div class="alert alert-danger" role="alert" th:if="${error}"
+			th:text="${error}"></div>
+		<div class="alert alert-success" role="alert" th:if="${success}"
+			th:text="${success}"></div>
+	</div>
 
 	<div class="container mb-5">
 		<table class="table table-bordered table-hover text-center">

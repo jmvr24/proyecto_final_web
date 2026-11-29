@@ -79,9 +79,8 @@ class UserRegistrationSecurityTest {
                         .param("email", "maria@example.com")
                         .param("password", "ValidPass123")
                         .param("role", "ADMIN"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("index"))
-                .andExpect(model().attributeExists("message"));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?registered"));
 
         verify(userService).save(any(RegisterRequestDto.class));
     }

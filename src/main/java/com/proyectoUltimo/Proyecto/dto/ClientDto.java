@@ -23,6 +23,10 @@ public class ClientDto {
     @Pattern(regexp = "^(USER|ADMIN)$", message = "El rol debe ser USER o ADMIN")
     private String role;
 
+    @NotBlank(message = "La contraseña es obligatoria")
+    @Size(min = 8, max = 72, message = "La contraseña debe tener entre 8 y 72 caracteres")
+    private String password;
+
     public String getEmail() {
         return email;
     }
@@ -45,5 +49,13 @@ public class ClientDto {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 }

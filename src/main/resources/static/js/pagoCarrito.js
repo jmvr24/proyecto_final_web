@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const listaProductos = document.getElementById('lista-productos');
     const subtotalPagar = document.getElementById('subtotal-pagar');
+    const envioPagar = document.getElementById('envio-pagar');
     const totalPagar = document.getElementById('total-pagar');
     const formularioPago = document.getElementById('formulario-pago');
     const formErrorAlert = document.getElementById('form-error-alert');
@@ -49,7 +50,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (
             (trimmed.startsWith('/images/') || trimmed.startsWith('/uploads/')) &&
             !trimmed.includes('..') &&
-            !trimmed.startsWith('//')
+            !trimmed.includes('//')
         ) {
             return trimmed;
         }
@@ -120,6 +121,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function mostrarResumenCarrito(carrito) {
         let subtotal = 0;
+        let itemsValidos = 0;
         listaProductos.replaceChildren();
 
         if (carrito.length === 0) {
@@ -135,6 +137,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 const cantidad = Number(item && item.cantidad);
                 const precioValido = Number.isFinite(precio) && precio >= 0 ? precio : 0;
                 const cantidadValida = Number.isInteger(cantidad) && cantidad > 0 ? cantidad : 0;
+                if (cantidadValida > 0) {
+                    itemsValidos += cantidadValida;
+                }
                 const subtotalItem = precioValido * cantidadValida;
                 subtotal += subtotalItem;
 
@@ -184,9 +189,13 @@ document.addEventListener('DOMContentLoaded', function() {
             listaProductos.appendChild(fragment);
         }
 
-        const total = subtotal + SHIPPING_FEE;
+        const shipping = itemsValidos > 0 ? SHIPPING_FEE : 0;
+        const total = subtotal + shipping;
         if (subtotalPagar) {
             subtotalPagar.textContent = '$' + subtotal.toFixed(2);
+        }
+        if (envioPagar) {
+            envioPagar.textContent = '$' + shipping.toFixed(2);
         }
         if (totalPagar) {
             totalPagar.textContent = '$' + total.toFixed(2);

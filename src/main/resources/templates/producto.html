@@ -105,37 +105,41 @@
 
 			<div class="accordion mb-5" id="accordionExample">
 				<div class="accordion-item">
-					<button class="accordion-button collapsed" type="button"
-						data-bs-toggle="collapse" data-bs-target="#collapseOne"
-						aria-expanded="false" aria-controls="collapseOne">
-						<h2>Entradas</h2>
-					</button>
+					<h2 class="accordion-header">
+						<button class="accordion-button collapsed fs-4 fw-semibold" type="button"
+							data-bs-toggle="collapse" data-bs-target="#collapseOne"
+							aria-expanded="false" aria-controls="collapseOne">Entradas</button>
+					</h2>
 					<div id="collapseOne" class="accordion-collapse collapse"
 						data-bs-parent="#accordionExample">
 						<div class="accordion-body">
-							<div th:each="product : ${products}" class="col-md-4 mb-4"
-								th:if="${product.category == 'Entradas'}">
-								<div class="card h-100">
-									<img th:src="@{${product.imageFileName}}"
-										alt="Imagen del producto" class="card-img-top"
-										style="height: 200px; object-fit: contain;">
-									<div class="card-body d-flex flex-column">
-										<h5 class="card-title" th:text="${product.name}"></h5>
-										<p class="card-text">
-											<strong>Precio:</strong> $<span th:text="${product.price}"></span><br>
-											<strong>Categoría:</strong> <span
-												th:text="${product.category}"></span><br> <strong>Descripción:</strong>
-											<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
-											<span th:text="${product.quantity}"></span>
-										</p>
+							<div class="row">
+								<div th:each="product : ${products}" class="col-md-4 mb-4"
+									th:if="${product.category == 'Entradas'}">
+									<div class="card h-100">
+										<img th:src="@{${product.imageFileName}}"
+											th:alt="${product.name}" class="card-img-top"
+											style="height: 200px; object-fit: contain;">
+										<div class="card-body d-flex flex-column">
+											<h5 class="card-title" th:text="${product.name}"></h5>
+											<p class="card-text">
+												<strong>Precio:</strong> $<span th:text="${#numbers.formatDecimal(product.price, 1, 2)}"></span><br>
+												<strong>Categoría:</strong> <span
+													th:text="${product.category}"></span><br> <strong>Descripción:</strong>
+												<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
+												<span th:text="${product.quantity != null ? product.quantity : 0}"></span>
+											</p>
 
-										<button class="btn btn-primary mt-auto agregar-carrito"
-											th:data-id="${product.id}" th:data-name="${product.name}"
-											th:data-price="${product.price}"
-											th:data-image="@{${product.imageFileName}}"
-											th:data-quantity="${product.quantity}">
-											<i class="fas fa-cart-plus"></i> Agregar al carro
-										</button>
+											<button type="button" class="btn btn-primary mt-auto agregar-carrito"
+												th:disabled="${product.quantity == null or product.quantity <= 0}"
+												th:data-id="${product.id}" th:data-name="${product.name}"
+												th:data-price="${product.price}"
+												th:data-image="@{${product.imageFileName}}"
+												th:data-quantity="${product.quantity != null ? product.quantity : 0}">
+												<i class="fas fa-cart-plus" aria-hidden="true"></i>
+												<span th:text="${product.quantity == null or product.quantity <= 0 ? 'Agotado' : 'Agregar al carro'}"></span>
+											</button>
+										</div>
 									</div>
 								</div>
 							</div>
@@ -144,36 +148,40 @@
 				</div>
 
 				<div class="accordion-item">
-					<button class="accordion-button collapsed" type="button"
-						data-bs-toggle="collapse" data-bs-target="#collapseTwo"
-						aria-expanded="false" aria-controls="collapseTwo">
-						<h2>Pollos</h2>
-					</button>
+					<h2 class="accordion-header">
+						<button class="accordion-button collapsed fs-4 fw-semibold" type="button"
+							data-bs-toggle="collapse" data-bs-target="#collapseTwo"
+							aria-expanded="false" aria-controls="collapseTwo">Pollos</button>
+					</h2>
 					<div id="collapseTwo" class="accordion-collapse collapse"
 						data-bs-parent="#accordionExample">
 						<div class="accordion-body">
-							<div th:each="product : ${products}" class="col-md-4 mb-4"
-								th:if="${product.category == 'Pollos'}">
-								<div class="card h-100">
-									<img th:src="@{${product.imageFileName}}"
-										alt="Imagen del producto" class="card-img-top"
-										style="height: 200px; object-fit: contain;">
-									<div class="card-body d-flex flex-column">
-										<h5 class="card-title" th:text="${product.name}"></h5>
-										<p class="card-text">
-											<strong>Precio:</strong> $<span th:text="${product.price}"></span><br>
-											<strong>Categoría:</strong> <span
-												th:text="${product.category}"></span><br> <strong>Descripción:</strong>
-											<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
-											<span th:text="${product.quantity}"></span>
-										</p>
-										<button class="btn btn-primary mt-auto agregar-carrito"
-											th:data-id="${product.id}" th:data-name="${product.name}"
-											th:data-price="${product.price}"
-											th:data-image="@{'/images/' + ${product.imageFileName}}"
-											th:data-quantity="${product.quantity}">
-											<i class="fas fa-cart-plus"></i> Agregar al carro
-										</button>
+							<div class="row">
+								<div th:each="product : ${products}" class="col-md-4 mb-4"
+									th:if="${product.category == 'Pollos'}">
+									<div class="card h-100">
+										<img th:src="@{${product.imageFileName}}"
+											th:alt="${product.name}" class="card-img-top"
+											style="height: 200px; object-fit: contain;">
+										<div class="card-body d-flex flex-column">
+											<h5 class="card-title" th:text="${product.name}"></h5>
+											<p class="card-text">
+												<strong>Precio:</strong> $<span th:text="${#numbers.formatDecimal(product.price, 1, 2)}"></span><br>
+												<strong>Categoría:</strong> <span
+													th:text="${product.category}"></span><br> <strong>Descripción:</strong>
+												<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
+												<span th:text="${product.quantity != null ? product.quantity : 0}"></span>
+											</p>
+											<button type="button" class="btn btn-primary mt-auto agregar-carrito"
+												th:disabled="${product.quantity == null or product.quantity <= 0}"
+												th:data-id="${product.id}" th:data-name="${product.name}"
+												th:data-price="${product.price}"
+												th:data-image="@{${product.imageFileName}}"
+												th:data-quantity="${product.quantity != null ? product.quantity : 0}">
+												<i class="fas fa-cart-plus" aria-hidden="true"></i>
+												<span th:text="${product.quantity == null or product.quantity <= 0 ? 'Agotado' : 'Agregar al carro'}"></span>
+											</button>
+										</div>
 									</div>
 								</div>
 							</div>
@@ -182,38 +190,41 @@
 				</div>
 
 				<div class="accordion-item">
-					<button class="accordion-button collapsed" type="button"
-						data-bs-toggle="collapse" data-bs-target="#collapseThree"
-						aria-expanded="false" aria-controls="collapseThree">
-						<h2>Arroces</h2>
-					</button>
+					<h2 class="accordion-header">
+						<button class="accordion-button collapsed fs-4 fw-semibold" type="button"
+							data-bs-toggle="collapse" data-bs-target="#collapseThree"
+							aria-expanded="false" aria-controls="collapseThree">Arroces</button>
+					</h2>
 					<div id="collapseThree" class="accordion-collapse collapse"
 						data-bs-parent="#accordionExample">
 						<div class="accordion-body">
-							<div th:each="product : ${products}" class="col-md-4 mb-4"
-								th:if="${product.category == 'Arroces'}">
-								<div class="card h-100">
-									<!-- Imagen del producto -->
-									<img th:src="@{${product.imageFileName}}"
-										alt="Imagen del producto" class="card-img-top"
-										style="height: 200px; object-fit: contain;">
-									<div class="card-body d-flex flex-column">
-										<h5 class="card-title" th:text="${product.name}"></h5>
-										<p class="card-text">
-											<strong>Precio:</strong> $<span th:text="${product.price}"></span><br>
-											<strong>Categoría:</strong> <span
-												th:text="${product.category}"></span><br> <strong>Descripción:</strong>
-											<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
-											<span th:text="${product.quantity}"></span>
-										</p>
+							<div class="row">
+								<div th:each="product : ${products}" class="col-md-4 mb-4"
+									th:if="${product.category == 'Arroces'}">
+									<div class="card h-100">
+										<img th:src="@{${product.imageFileName}}"
+											th:alt="${product.name}" class="card-img-top"
+											style="height: 200px; object-fit: contain;">
+										<div class="card-body d-flex flex-column">
+											<h5 class="card-title" th:text="${product.name}"></h5>
+											<p class="card-text">
+												<strong>Precio:</strong> $<span th:text="${#numbers.formatDecimal(product.price, 1, 2)}"></span><br>
+												<strong>Categoría:</strong> <span
+													th:text="${product.category}"></span><br> <strong>Descripción:</strong>
+												<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
+												<span th:text="${product.quantity != null ? product.quantity : 0}"></span>
+											</p>
 
-										<button class="btn btn-primary mt-auto agregar-carrito"
-											th:data-id="${product.id}" th:data-name="${product.name}"
-											th:data-price="${product.price}"
-											th:data-image="@{${product.imageFileName}}"
-											th:data-quantity="${product.quantity}">
-											<i class="fas fa-cart-plus"></i> Agregar al carro
-										</button>
+											<button type="button" class="btn btn-primary mt-auto agregar-carrito"
+												th:disabled="${product.quantity == null or product.quantity <= 0}"
+												th:data-id="${product.id}" th:data-name="${product.name}"
+												th:data-price="${product.price}"
+												th:data-image="@{${product.imageFileName}}"
+												th:data-quantity="${product.quantity != null ? product.quantity : 0}">
+												<i class="fas fa-cart-plus" aria-hidden="true"></i>
+												<span th:text="${product.quantity == null or product.quantity <= 0 ? 'Agotado' : 'Agregar al carro'}"></span>
+											</button>
+										</div>
 									</div>
 								</div>
 							</div>
@@ -222,37 +233,41 @@
 				</div>
 
 				<div class="accordion-item">
-					<button class="accordion-button collapsed" type="button"
-						data-bs-toggle="collapse" data-bs-target="#collapseFour"
-						aria-expanded="false" aria-controls="collapseFour">
-						<h2>Carnes</h2>
-					</button>
+					<h2 class="accordion-header">
+						<button class="accordion-button collapsed fs-4 fw-semibold" type="button"
+							data-bs-toggle="collapse" data-bs-target="#collapseFour"
+							aria-expanded="false" aria-controls="collapseFour">Carnes</button>
+					</h2>
 					<div id="collapseFour" class="accordion-collapse collapse"
 						data-bs-parent="#accordionExample">
 						<div class="accordion-body">
-							<div th:each="product : ${products}" class="col-md-4 mb-4"
-								th:if="${product.category == 'Carnes'}">
-								<div class="card h-100">
-									<img th:src="@{${product.imageFileName}}"
-										alt="Imagen del producto" class="card-img-top"
-										style="height: 200px; object-fit: contain;">
-									<div class="card-body d-flex flex-column">
-										<h5 class="card-title" th:text="${product.name}"></h5>
-										<p class="card-text">
-											<strong>Precio:</strong> $<span th:text="${product.price}"></span><br>
-											<strong>Categoría:</strong> <span
-												th:text="${product.category}"></span><br> <strong>Descripción:</strong>
-											<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
-											<span th:text="${product.quantity}"></span>
-										</p>
+							<div class="row">
+								<div th:each="product : ${products}" class="col-md-4 mb-4"
+									th:if="${product.category == 'Carnes'}">
+									<div class="card h-100">
+										<img th:src="@{${product.imageFileName}}"
+											th:alt="${product.name}" class="card-img-top"
+											style="height: 200px; object-fit: contain;">
+										<div class="card-body d-flex flex-column">
+											<h5 class="card-title" th:text="${product.name}"></h5>
+											<p class="card-text">
+												<strong>Precio:</strong> $<span th:text="${#numbers.formatDecimal(product.price, 1, 2)}"></span><br>
+												<strong>Categoría:</strong> <span
+													th:text="${product.category}"></span><br> <strong>Descripción:</strong>
+												<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
+												<span th:text="${product.quantity != null ? product.quantity : 0}"></span>
+											</p>
 
-										<button class="btn btn-primary mt-auto agregar-carrito"
-											th:data-id="${product.id}" th:data-name="${product.name}"
-											th:data-price="${product.price}"
-											th:data-image="@{${product.imageFileName}}"
-											th:data-quantity="${product.quantity}">
-											<i class="fas fa-cart-plus"></i> Agregar al carro
-										</button>
+											<button type="button" class="btn btn-primary mt-auto agregar-carrito"
+												th:disabled="${product.quantity == null or product.quantity <= 0}"
+												th:data-id="${product.id}" th:data-name="${product.name}"
+												th:data-price="${product.price}"
+												th:data-image="@{${product.imageFileName}}"
+												th:data-quantity="${product.quantity != null ? product.quantity : 0}">
+												<i class="fas fa-cart-plus" aria-hidden="true"></i>
+												<span th:text="${product.quantity == null or product.quantity <= 0 ? 'Agotado' : 'Agregar al carro'}"></span>
+											</button>
+										</div>
 									</div>
 								</div>
 							</div>
@@ -261,38 +276,41 @@
 				</div>
 
 				<div class="accordion-item">
-					<button class="accordion-button collapsed" type="button"
-						data-bs-toggle="collapse" data-bs-target="#collapseFive"
-						aria-expanded="false" aria-controls="collapseFive">
-						<h2>Cazuelas</h2>
-					</button>
+					<h2 class="accordion-header">
+						<button class="accordion-button collapsed fs-4 fw-semibold" type="button"
+							data-bs-toggle="collapse" data-bs-target="#collapseFive"
+							aria-expanded="false" aria-controls="collapseFive">Cazuelas</button>
+					</h2>
 					<div id="collapseFive" class="accordion-collapse collapse"
 						data-bs-parent="#accordionExample">
 						<div class="accordion-body">
-							<div th:each="product : ${products}" class="col-md-4 mb-4"
-								th:if="${product.category == 'Cazuelas'}">
-								<div class="card h-100">
-									<!-- Imagen del producto -->
-									<img th:src="@{${product.imageFileName}}"
-										alt="Imagen del producto" class="card-img-top"
-										style="height: 200px; object-fit: contain;">
-									<div class="card-body d-flex flex-column">
-										<h5 class="card-title" th:text="${product.name}"></h5>
-										<p class="card-text">
-											<strong>Precio:</strong> $<span th:text="${product.price}"></span><br>
-											<strong>Categoría:</strong> <span
-												th:text="${product.category}"></span><br> <strong>Descripción:</strong>
-											<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
-											<span th:text="${product.quantity}"></span>
-										</p>
+							<div class="row">
+								<div th:each="product : ${products}" class="col-md-4 mb-4"
+									th:if="${product.category == 'Cazuelas'}">
+									<div class="card h-100">
+										<img th:src="@{${product.imageFileName}}"
+											th:alt="${product.name}" class="card-img-top"
+											style="height: 200px; object-fit: contain;">
+										<div class="card-body d-flex flex-column">
+											<h5 class="card-title" th:text="${product.name}"></h5>
+											<p class="card-text">
+												<strong>Precio:</strong> $<span th:text="${#numbers.formatDecimal(product.price, 1, 2)}"></span><br>
+												<strong>Categoría:</strong> <span
+													th:text="${product.category}"></span><br> <strong>Descripción:</strong>
+												<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
+												<span th:text="${product.quantity != null ? product.quantity : 0}"></span>
+											</p>
 
-										<button class="btn btn-primary mt-auto agregar-carrito"
-											th:data-id="${product.id}" th:data-name="${product.name}"
-											th:data-price="${product.price}"
-											th:data-image="@{${product.imageFileName}}"
-											th:data-quantity="${product.quantity}">
-											<i class="fas fa-cart-plus"></i> Agregar al carro
-										</button>
+											<button type="button" class="btn btn-primary mt-auto agregar-carrito"
+												th:disabled="${product.quantity == null or product.quantity <= 0}"
+												th:data-id="${product.id}" th:data-name="${product.name}"
+												th:data-price="${product.price}"
+												th:data-image="@{${product.imageFileName}}"
+												th:data-quantity="${product.quantity != null ? product.quantity : 0}">
+												<i class="fas fa-cart-plus" aria-hidden="true"></i>
+												<span th:text="${product.quantity == null or product.quantity <= 0 ? 'Agotado' : 'Agregar al carro'}"></span>
+											</button>
+										</div>
 									</div>
 								</div>
 							</div>
@@ -301,38 +319,41 @@
 				</div>
 
 				<div class="accordion-item">
-					<button class="accordion-button collapsed" type="button"
-						data-bs-toggle="collapse" data-bs-target="#collapseSix"
-						aria-expanded="false" aria-controls="collapseSix">
-						<h2>Pescados</h2>
-					</button>
+					<h2 class="accordion-header">
+						<button class="accordion-button collapsed fs-4 fw-semibold" type="button"
+							data-bs-toggle="collapse" data-bs-target="#collapseSix"
+							aria-expanded="false" aria-controls="collapseSix">Pescados</button>
+					</h2>
 					<div id="collapseSix" class="accordion-collapse collapse"
 						data-bs-parent="#accordionExample">
 						<div class="accordion-body">
-							<div th:each="product : ${products}" class="col-md-4 mb-4"
-								th:if="${product.category == 'Pescados'}">
-								<div class="card h-100">
-									<!-- Imagen del producto -->
-									<img th:src="@{${product.imageFileName}}"
-										alt="Imagen del producto" class="card-img-top"
-										style="height: 200px; object-fit: contain;">
-									<div class="card-body d-flex flex-column">
-										<h5 class="card-title" th:text="${product.name}"></h5>
-										<p class="card-text">
-											<strong>Precio:</strong> $<span th:text="${product.price}"></span><br>
-											<strong>Categoría:</strong> <span
-												th:text="${product.category}"></span><br> <strong>Descripción:</strong>
-											<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
-											<span th:text="${product.quantity}"></span>
-										</p>
+							<div class="row">
+								<div th:each="product : ${products}" class="col-md-4 mb-4"
+									th:if="${product.category == 'Pescados'}">
+									<div class="card h-100">
+										<img th:src="@{${product.imageFileName}}"
+											th:alt="${product.name}" class="card-img-top"
+											style="height: 200px; object-fit: contain;">
+										<div class="card-body d-flex flex-column">
+											<h5 class="card-title" th:text="${product.name}"></h5>
+											<p class="card-text">
+												<strong>Precio:</strong> $<span th:text="${#numbers.formatDecimal(product.price, 1, 2)}"></span><br>
+												<strong>Categoría:</strong> <span
+													th:text="${product.category}"></span><br> <strong>Descripción:</strong>
+												<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
+												<span th:text="${product.quantity != null ? product.quantity : 0}"></span>
+											</p>
 
-										<button class="btn btn-primary mt-auto agregar-carrito"
-											th:data-id="${product.id}" th:data-name="${product.name}"
-											th:data-price="${product.price}"
-											th:data-image="@{${product.imageFileName}}"
-											th:data-quantity="${product.quantity}">
-											<i class="fas fa-cart-plus"></i> Agregar al carro
-										</button>
+											<button type="button" class="btn btn-primary mt-auto agregar-carrito"
+												th:disabled="${product.quantity == null or product.quantity <= 0}"
+												th:data-id="${product.id}" th:data-name="${product.name}"
+												th:data-price="${product.price}"
+												th:data-image="@{${product.imageFileName}}"
+												th:data-quantity="${product.quantity != null ? product.quantity : 0}">
+												<i class="fas fa-cart-plus" aria-hidden="true"></i>
+												<span th:text="${product.quantity == null or product.quantity <= 0 ? 'Agotado' : 'Agregar al carro'}"></span>
+											</button>
+										</div>
 									</div>
 								</div>
 							</div>
@@ -352,26 +373,25 @@
 					aria-label="Close"></button>
 			</div>
 			<div class="offcanvas-body">
-				<div id="lista-carrito" class="mb-3">
-					<!-- Mensaje cuando el carrito está vacío -->
-					<div class="text-center py-4" id="carrito-vacio">
-						<i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
-						<p class="text-muted">Tu carrito está vacío</p>
-					</div>
+				<!-- Mensaje persistente fuera de #lista-carrito -->
+				<div class="text-center py-4" id="carrito-vacio">
+					<i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+					<p class="text-muted">Tu carrito está vacío</p>
 				</div>
+				<div id="lista-carrito" class="mb-3"></div>
 				<!-- Resumen del pedido -->
 				<div class="border-top pt-3">
 					<div class="d-flex justify-content-between mb-2">
 						<span>Subtotal:</span> <span id="subtotal-carrito">$0.00</span>
 					</div>
 					<div class="d-flex justify-content-between mb-3">
-						<span>Envío:</span> <span>$5000</span>
+						<span>Envío:</span> <span id="envio-carrito">$0.00</span>
 					</div>
 					<div class="d-flex justify-content-between fw-bold fs-5">
-						<span>Total:</span> <span id="total-carrito">$5000</span>
+						<span>Total:</span> <span id="total-carrito">$0.00</span>
 					</div>
 					<!-- Botón para pagar -->
-					<button class="btn btn-primary w-100 mt-3" id="btn-pagar" disabled>
+					<button type="button" class="btn btn-primary w-100 mt-3" id="btn-pagar" disabled>
 						<i class="fas fa-credit-card"></i> Proceder al Pago
 					</button>
 

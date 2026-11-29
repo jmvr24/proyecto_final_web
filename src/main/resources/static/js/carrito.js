@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', function () {
     const FALLBACK_IMAGE = '/images/logo_avenida-rivera.ico';
+    const SHIPPING_FEE = 5000;
 
     function loadCartFromSession() {
         try {
@@ -13,16 +14,20 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             return parsed
                 .filter(item => item && typeof item === 'object')
-                .map(item => ({
-                    id: String(item.id ?? ''),
-                    nombre: String(item.nombre ?? 'Producto'),
-                    precio: Number(item.precio) || 0,
-                    imagen: sanitizeImageUrl(item.imagen),
-                    disponibles: Math.max(0, parseInt(item.disponibles, 10) || 0),
-                    cantidad: Math.max(1, parseInt(item.cantidad, 10) || 1)
-                }))
-                .filter(item => item.id.length > 0);
-        } catch (err) {
+                .map(item => {
+                    const disponibles = Math.max(0, parseInt(item.disponibles, 10) || 0);
+                    const parsedQty = Math.max(1, parseInt(item.cantidad, 10) || 1);
+                    return {
+                        id: String(item.id ?? ''),
+                        nombre: String(item.nombre ?? 'Producto'),
+                        precio: Number(item.precio) || 0,
+                        imagen: sanitizeImageUrl(item.imagen),
+                        disponibles,
+                        cantidad: disponibles > 0 ? Math.min(parsedQty, disponibles) : 0
+                    };
+                })
+                .filter(item => item.id.length > 0 && item.disponibles > 0 && item.cantidad > 0);
+        } catch (_err) {
             return [];
         }
     }
@@ -46,6 +51,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const listaCarrito = document.getElementById('lista-carrito');
     const carritoVacio = document.getElementById('carrito-vacio');
     const subtotalCarrito = document.getElementById('subtotal-carrito');
+    const envioCarrito = document.getElementById('envio-carrito');
     const totalCarrito = document.getElementById('total-carrito');
     const btnPagar = document.getElementById('btn-pagar');
     const botonesAgregar = document.querySelectorAll('.agregar-carrito');
@@ -60,33 +66,24 @@ document.addEventListener('DOMContentLoaded', function () {
             contadorCarrito.textContent = String(totalItems);
         }
 
-        if (carrito.length === 0) {
-            if (carritoVacio) {
-                carritoVacio.style.display = 'block';
-                if (listaCarrito && !listaCarrito.contains(carritoVacio)) {
-                    listaCarrito.replaceChildren(carritoVacio);
-                }
-            } else if (listaCarrito) {
-                listaCarrito.replaceChildren();
-            }
-            if (btnPagar) {
-                btnPagar.disabled = true;
-            }
-        } else {
-            if (carritoVacio) {
-                carritoVacio.style.display = 'none';
-            }
-            if (btnPagar) {
-                btnPagar.disabled = false;
-            }
+        const isEmpty = carrito.length === 0;
+        if (carritoVacio) {
+            carritoVacio.classList.toggle('d-none', !isEmpty);
+        }
+        if (btnPagar) {
+            btnPagar.disabled = isEmpty;
         }
 
         const subtotal = carrito.reduce((total, item) => total + (item.precio * item.cantidad), 0);
+        const shipping = isEmpty ? 0 : SHIPPING_FEE;
+        const total = subtotal + shipping;
+
         if (subtotalCarrito) {
             subtotalCarrito.textContent = '$' + subtotal.toFixed(2);
         }
-
-        const total = subtotal + 5000;
+        if (envioCarrito) {
+            envioCarrito.textContent = '$' + shipping.toFixed(2);
+        }
         if (totalCarrito) {
             totalCarrito.textContent = '$' + total.toFixed(2);
         }
@@ -165,16 +162,17 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!found) {
                 return;
             }
-            const maxDisponible = found.disponibles;
+            const maxDisponible = Math.max(1, found.disponibles);
 
-            if (cantidad > 0 && cantidad <= maxDisponible) {
+            if (Number.isNaN(cantidad) || cantidad < 1) {
+                found.cantidad = 1;
+                this.value = '1';
+            } else if (cantidad <= maxDisponible) {
                 found.cantidad = cantidad;
-            } else if (cantidad > maxDisponible) {
+            } else {
                 found.cantidad = maxDisponible;
                 this.value = String(maxDisponible);
                 alert('No hay suficiente stock disponible');
-            } else {
-                carrito = carrito.filter(entry => entry.id !== item.id);
             }
 
             renderizarCarrito();
@@ -245,15 +243,21 @@ document.addEventListener('DOMContentLoaded', function () {
 
     botonesAgregar.forEach(boton => {
         boton.addEventListener('click', function () {
-            const id = String(this.getAttribute('data-id') ?? '');
+            const id = String(this.getAttribute('data-id') ?? '').trim();
             const nombre = String(this.getAttribute('data-name') ?? 'Producto');
             const precio = parseFloat(this.getAttribute('data-price')) || 0;
             const imagen = sanitizeImageUrl(this.getAttribute('data-image'));
             const disponibles = parseInt(this.getAttribute('data-quantity'), 10) || 0;
 
+            if (!id || disponibles <= 0) {
+                alert('Este producto se encuentra agotado');
+                return;
+            }
+
             const itemExistente = carrito.find(item => item.id === id);
 
             if (itemExistente) {
+                itemExistente.disponibles = disponibles;
                 if (itemExistente.cantidad < disponibles) {
                     itemExistente.cantidad++;
                 } else {

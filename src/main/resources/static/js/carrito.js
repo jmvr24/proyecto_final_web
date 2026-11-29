@@ -1,5 +1,46 @@
-document.addEventListener('DOMContentLoaded', function() {
-    let carrito = JSON.parse(sessionStorage.getItem('carrito')) || [];
+document.addEventListener('DOMContentLoaded', function () {
+    const FALLBACK_IMAGE = '/images/logo_avenida-rivera.ico';
+
+    function loadCartFromSession() {
+        try {
+            const raw = sessionStorage.getItem('carrito');
+            if (!raw) {
+                return [];
+            }
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) {
+                return [];
+            }
+            return parsed
+                .filter(item => item && typeof item === 'object')
+                .map(item => ({
+                    id: String(item.id ?? ''),
+                    nombre: String(item.nombre ?? 'Producto'),
+                    precio: Number(item.precio) || 0,
+                    imagen: sanitizeImageUrl(item.imagen),
+                    disponibles: Math.max(0, parseInt(item.disponibles, 10) || 0),
+                    cantidad: Math.max(1, parseInt(item.cantidad, 10) || 1)
+                }))
+                .filter(item => item.id.length > 0);
+        } catch (err) {
+            return [];
+        }
+    }
+
+    function sanitizeImageUrl(rawUrl) {
+        if (typeof rawUrl !== 'string') {
+            return FALLBACK_IMAGE;
+        }
+        const trimmed = rawUrl.trim();
+        if ((trimmed.startsWith('/images/') || trimmed.startsWith('/uploads/'))
+                && !trimmed.includes('..')
+                && !trimmed.includes('//')) {
+            return trimmed;
+        }
+        return FALLBACK_IMAGE;
+    }
+
+    let carrito = loadCartFromSession();
 
     const contadorCarrito = document.getElementById('contador-carrito');
     const listaCarrito = document.getElementById('lista-carrito');
@@ -15,129 +56,202 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function actualizarCarrito() {
         const totalItems = carrito.reduce((total, item) => total + item.cantidad, 0);
-        contadorCarrito.textContent = totalItems;
+        if (contadorCarrito) {
+            contadorCarrito.textContent = String(totalItems);
+        }
 
         if (carrito.length === 0) {
-            carritoVacio.style.display = 'block';
-            listaCarrito.innerHTML = '';
-			btnPagar.disabled = true;
+            if (carritoVacio) {
+                carritoVacio.style.display = 'block';
+                if (listaCarrito && !listaCarrito.contains(carritoVacio)) {
+                    listaCarrito.replaceChildren(carritoVacio);
+                }
+            } else if (listaCarrito) {
+                listaCarrito.replaceChildren();
+            }
+            if (btnPagar) {
+                btnPagar.disabled = true;
+            }
         } else {
-            carritoVacio.style.display = 'none';
-			btnPagar.disabled = false;
+            if (carritoVacio) {
+                carritoVacio.style.display = 'none';
+            }
+            if (btnPagar) {
+                btnPagar.disabled = false;
+            }
         }
 
         const subtotal = carrito.reduce((total, item) => total + (item.precio * item.cantidad), 0);
-        subtotalCarrito.textContent = '$' + subtotal.toFixed(2);
+        if (subtotalCarrito) {
+            subtotalCarrito.textContent = '$' + subtotal.toFixed(2);
+        }
 
         const total = subtotal + 5000;
-        totalCarrito.textContent = '$' + total.toFixed(2);
+        if (totalCarrito) {
+            totalCarrito.textContent = '$' + total.toFixed(2);
+        }
 
         guardarCarritoEnSesion();
     }
 
+    function buildCartItemCard(item) {
+        const card = document.createElement('div');
+        card.className = 'card mb-2';
+        card.dataset.id = item.id;
+
+        const cardBody = document.createElement('div');
+        cardBody.className = 'card-body';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'd-flex justify-content-between';
+
+        const infoWrapper = document.createElement('div');
+        infoWrapper.className = 'd-flex';
+
+        const img = document.createElement('img');
+        img.src = sanitizeImageUrl(item.imagen);
+        img.alt = item.nombre;
+        img.className = 'cart-item-img me-3';
+
+        const details = document.createElement('div');
+
+        const title = document.createElement('h6');
+        title.className = 'mb-1';
+        title.textContent = item.nombre;
+
+        const unitPrice = document.createElement('p');
+        unitPrice.className = 'mb-1';
+        unitPrice.textContent = '$' + item.precio.toFixed(2) + ' c/u';
+
+        const stockInfo = document.createElement('small');
+        stockInfo.className = 'text-muted';
+        stockInfo.textContent = 'Disponibles: ' + item.disponibles;
+
+        details.append(title, unitPrice, stockInfo);
+        infoWrapper.append(img, details);
+
+        const controls = document.createElement('div');
+        controls.className = 'd-flex align-items-center';
+
+        const decreaseBtn = document.createElement('button');
+        decreaseBtn.type = 'button';
+        decreaseBtn.className = 'btn btn-sm btn-outline-secondary quantity-control disminuir';
+        decreaseBtn.dataset.id = item.id;
+        decreaseBtn.textContent = '-';
+        decreaseBtn.addEventListener('click', function () {
+            const found = carrito.find(entry => entry.id === item.id);
+            if (!found) {
+                return;
+            }
+            if (found.cantidad > 1) {
+                found.cantidad--;
+            } else {
+                carrito = carrito.filter(entry => entry.id !== item.id);
+            }
+            renderizarCarrito();
+            actualizarCarrito();
+        });
+
+        const qtyInput = document.createElement('input');
+        qtyInput.type = 'number';
+        qtyInput.className = 'form-control quantity-input mx-1';
+        qtyInput.value = String(item.cantidad);
+        qtyInput.min = '1';
+        qtyInput.max = String(item.disponibles);
+        qtyInput.dataset.id = item.id;
+        qtyInput.addEventListener('change', function () {
+            const cantidad = parseInt(this.value, 10);
+            const found = carrito.find(entry => entry.id === item.id);
+            if (!found) {
+                return;
+            }
+            const maxDisponible = found.disponibles;
+
+            if (cantidad > 0 && cantidad <= maxDisponible) {
+                found.cantidad = cantidad;
+            } else if (cantidad > maxDisponible) {
+                found.cantidad = maxDisponible;
+                this.value = String(maxDisponible);
+                alert('No hay suficiente stock disponible');
+            } else {
+                carrito = carrito.filter(entry => entry.id !== item.id);
+            }
+
+            renderizarCarrito();
+            actualizarCarrito();
+        });
+
+        const increaseBtn = document.createElement('button');
+        increaseBtn.type = 'button';
+        increaseBtn.className = 'btn btn-sm btn-outline-secondary quantity-control aumentar';
+        increaseBtn.dataset.id = item.id;
+        increaseBtn.textContent = '+';
+        increaseBtn.addEventListener('click', function () {
+            const found = carrito.find(entry => entry.id === item.id);
+            if (!found) {
+                return;
+            }
+            if (found.cantidad < found.disponibles) {
+                found.cantidad++;
+            } else {
+                alert('No hay suficiente stock disponible');
+            }
+            renderizarCarrito();
+            actualizarCarrito();
+        });
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'btn btn-sm btn-outline-danger ms-2 eliminar';
+        deleteBtn.dataset.id = item.id;
+        deleteBtn.setAttribute('aria-label', 'Eliminar ' + item.nombre);
+
+        const trashIcon = document.createElement('i');
+        trashIcon.className = 'bi bi-trash';
+        trashIcon.setAttribute('aria-hidden', 'true');
+        deleteBtn.appendChild(trashIcon);
+
+        deleteBtn.addEventListener('click', function () {
+            carrito = carrito.filter(entry => entry.id !== item.id);
+            renderizarCarrito();
+            actualizarCarrito();
+        });
+
+        controls.append(decreaseBtn, qtyInput, increaseBtn, deleteBtn);
+        topRow.append(infoWrapper, controls);
+
+        const totalRow = document.createElement('div');
+        totalRow.className = 'text-end mt-2';
+
+        const totalStrong = document.createElement('strong');
+        totalStrong.textContent = 'Total: $' + (item.precio * item.cantidad).toFixed(2);
+        totalRow.appendChild(totalStrong);
+
+        cardBody.append(topRow, totalRow);
+        card.appendChild(cardBody);
+        return card;
+    }
+
     function renderizarCarrito() {
-        listaCarrito.innerHTML = '';
-
+        if (!listaCarrito) {
+            return;
+        }
+        const fragment = document.createDocumentFragment();
         carrito.forEach(item => {
-            const itemHTML = `
-                <div class="card mb-2" data-id="${item.id}">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between">
-                            <div class="d-flex">
-                                <img src="${item.imagen}" alt="${item.nombre}" class="cart-item-img me-3">
-                                <div>
-                                    <h6 class="mb-1">${item.nombre}</h6>
-                                    <p class="mb-1">$${item.precio.toFixed(2)} c/u</p>
-                                    <small class="text-muted">Disponibles: ${item.disponibles}</small>
-                                </div>
-                            </div>
-                            <div class="d-flex align-items-center">
-                                <button class="btn btn-sm btn-outline-secondary quantity-control disminuir" data-id="${item.id}">-</button>
-                                <input type="number" class="form-control quantity-input mx-1" value="${item.cantidad}" min="1" max="${item.disponibles}" data-id="${item.id}">
-                                <button class="btn btn-sm btn-outline-secondary quantity-control aumentar" data-id="${item.id}">+</button>
-                                <button class="btn btn-sm btn-outline-danger ms-2 eliminar" data-id="${item.id}">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="text-end mt-2">
-                            <strong>Total: $${(item.precio * item.cantidad).toFixed(2)}</strong>
-                        </div>
-                    </div>
-                </div>
-            `;
-            listaCarrito.insertAdjacentHTML('beforeend', itemHTML);
+            fragment.appendChild(buildCartItemCard(item));
         });
-
-        document.querySelectorAll('.disminuir').forEach(btn => {
-            btn.addEventListener('click', function() {
-                const id = this.getAttribute('data-id');
-                const item = carrito.find(item => item.id == id);
-                if (item.cantidad > 1) {
-                    item.cantidad--;
-                } else {
-                    carrito = carrito.filter(item => item.id != id);
-                }
-                renderizarCarrito();
-                actualizarCarrito();
-            });
-        });
-
-        document.querySelectorAll('.aumentar').forEach(btn => {
-            btn.addEventListener('click', function() {
-                const id = this.getAttribute('data-id');
-                const item = carrito.find(item => item.id == id);
-                if (item.cantidad < item.disponibles) {
-                    item.cantidad++;
-                } else {
-                    alert('No hay suficiente stock disponible');
-                }
-                renderizarCarrito();
-                actualizarCarrito();
-            });
-        });
-
-        document.querySelectorAll('.eliminar').forEach(btn => {
-            btn.addEventListener('click', function() {
-                const id = this.getAttribute('data-id');
-                carrito = carrito.filter(item => item.id != id);
-                renderizarCarrito();
-                actualizarCarrito();
-            });
-        });
-
-        document.querySelectorAll('.quantity-input').forEach(input => {
-            input.addEventListener('change', function() {
-                const id = this.getAttribute('data-id');
-                const cantidad = parseInt(this.value);
-                const item = carrito.find(item => item.id == id);
-                const maxDisponible = parseInt(this.getAttribute('max'));
-
-                if (cantidad > 0 && cantidad <= maxDisponible) {
-                    item.cantidad = cantidad;
-                } else if (cantidad > maxDisponible) {
-                    item.cantidad = maxDisponible;
-                    this.value = maxDisponible;
-                    alert('No hay suficiente stock disponible');
-                } else {
-                    carrito = carrito.filter(item => item.id != id);
-                }
-
-                renderizarCarrito();
-                actualizarCarrito();
-            });
-        });
+        listaCarrito.replaceChildren(fragment);
     }
 
     botonesAgregar.forEach(boton => {
-        boton.addEventListener('click', function() {
-            const id = this.getAttribute('data-id');
-            const nombre = this.getAttribute('data-name');
-            const precio = parseFloat(this.getAttribute('data-price'));
-            const imagen = this.getAttribute('data-image');
-            const disponibles = parseInt(this.getAttribute('data-quantity'));
+        boton.addEventListener('click', function () {
+            const id = String(this.getAttribute('data-id') ?? '');
+            const nombre = String(this.getAttribute('data-name') ?? 'Producto');
+            const precio = parseFloat(this.getAttribute('data-price')) || 0;
+            const imagen = sanitizeImageUrl(this.getAttribute('data-image'));
+            const disponibles = parseInt(this.getAttribute('data-quantity'), 10) || 0;
 
-            const itemExistente = carrito.find(item => item.id == id);
+            const itemExistente = carrito.find(item => item.id === id);
 
             if (itemExistente) {
                 if (itemExistente.cantidad < disponibles) {
@@ -157,24 +271,28 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
             }
 
-            const offcanvasCart = new bootstrap.Offcanvas(document.getElementById('offcanvasCart'));
-            offcanvasCart.show();
+            const offcanvasEl = document.getElementById('offcanvasCart');
+            if (offcanvasEl && typeof bootstrap !== 'undefined') {
+                const offcanvasCart = bootstrap.Offcanvas.getOrCreateInstance(offcanvasEl);
+                offcanvasCart.show();
+            }
 
             renderizarCarrito();
             actualizarCarrito();
         });
     });
 
-	btnPagar.addEventListener('click', function () {
-	    if (carrito.length === 0) {
-	        alert('No hay productos en el carrito');
-	        return;
-	    }
+    if (btnPagar) {
+        btnPagar.addEventListener('click', function () {
+            if (carrito.length === 0) {
+                alert('No hay productos en el carrito');
+                return;
+            }
 
-	    guardarCarritoEnSesion();
-	    window.location.href = '/pago';
-	});
-
+            guardarCarritoEnSesion();
+            window.location.href = '/pago';
+        });
+    }
 
     renderizarCarrito();
     actualizarCarrito();

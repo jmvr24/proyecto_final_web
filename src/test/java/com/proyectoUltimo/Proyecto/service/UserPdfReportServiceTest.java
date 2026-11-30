@@ -1,9 +1,17 @@
 package com.proyectoUltimo.Proyecto.service;
 
+import net.sf.jasperreports.engine.DefaultJasperReportsContext;
+import net.sf.jasperreports.engine.JRBand;
+import net.sf.jasperreports.engine.JRElement;
+import net.sf.jasperreports.engine.JRStyle;
+import net.sf.jasperreports.engine.JasperCompileManager;
+import net.sf.jasperreports.engine.JasperReport;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.AbstractDataSource;
 
 import javax.sql.DataSource;
+import java.io.InputStream;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
@@ -16,6 +24,7 @@ import java.sql.Types;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UserPdfReportServiceTest {
@@ -32,6 +41,64 @@ class UserPdfReportServiceTest {
         assertPdfHeader(firstPdf);
         assertPdfHeader(secondPdf);
         assertEquals(2, closedConnections.get());
+    }
+
+    @Test
+    void usersJrxmlFitsPrintableColumnWidthAndUsesBundledDejaVuSansFonts() throws Exception {
+        JasperReport report;
+        try (InputStream templateStream = new ClassPathResource("users.jrxml").getInputStream()) {
+            report = JasperCompileManager.compileReport(templateStream);
+        }
+
+        int printableWidth = report.getPageWidth() - report.getLeftMargin() - report.getRightMargin();
+        assertEquals(555, printableWidth);
+        assertEquals(555, report.getColumnWidth(), "columnWidth must match printable page width");
+        assertNull(report.getProperty("com.jaspersoft.studio.data.defaultdataadapter"),
+                "Legacy Studio adapter metadata should be removed");
+
+        for (JRBand band : report.getAllBands()) {
+            if (band == null) {
+                continue;
+            }
+            for (JRElement element : band.getElements()) {
+                assertTrue(element.getX() >= 0, "Element x coordinate must be non-negative");
+                assertTrue(element.getX() + element.getWidth() <= 555,
+                        "Element exceeds printable width 555: x=" + element.getX() + ", width=" + element.getWidth());
+            }
+        }
+
+        JRStyle[] styles = report.getStyles();
+        assertTrue(styles != null && styles.length >= 4, "Expected report styles to be defined");
+        for (JRStyle style : styles) {
+            assertEquals("DejaVu Sans", style.getFontName(),
+                    "Style " + style.getName() + " must use bundled DejaVu Sans font");
+        }
+    }
+
+    @Test
+    void generateUsersPdfEmbedsDejaVuSansWithStrictMissingFontCheck() {
+        DefaultJasperReportsContext context = DefaultJasperReportsContext.getInstance();
+        String propertyKey = "net.sf.jasperreports.awt.ignore.missing.font";
+        String previousValue = context.getProperty(propertyKey);
+        context.setProperty(propertyKey, "false");
+        try {
+            AtomicInteger closedConnections = new AtomicInteger();
+            DataSource dataSource = createStubDataSource(closedConnections);
+            UserPdfReportService service = new UserPdfReportServiceImpl(dataSource);
+
+            byte[] pdfBytes = service.generateUsersPdf();
+
+            assertPdfHeader(pdfBytes);
+            String rawPdf = new String(pdfBytes, StandardCharsets.ISO_8859_1);
+            assertTrue(rawPdf.contains("DejaVuSans"), "Exported PDF should embed DejaVuSans font");
+            assertEquals(1, closedConnections.get());
+        } finally {
+            if (previousValue == null) {
+                context.removeProperty(propertyKey);
+            } else {
+                context.setProperty(propertyKey, previousValue);
+            }
+        }
     }
 
     private static void assertPdfHeader(byte[] pdfBytes) {

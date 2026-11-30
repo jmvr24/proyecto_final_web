@@ -1,11 +1,10 @@
-<!-- Created with Jaspersoft Studio version 7.0.1.final using JasperReports Library version 7.0.1-573496633c2b4074e32f433154b543003f7d2498  -->
-<jasperReport name="users" language="java" pageWidth="595" pageHeight="842" columnWidth="535" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="e7eebaa4-068b-407f-bf7a-d4c2e72a1292">
+<!-- JasperReports 7.0.8 template for registered users PDF export -->
+<jasperReport name="users" language="java" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="e7eebaa4-068b-407f-bf7a-d4c2e72a1292">
 	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
-	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="NacyReporte"/>
-	<style name="Title" fontName="Arial" fontSize="26.0" bold="true"/>
-	<style name="SubTitle" forecolor="#666666" fontName="Arial" fontSize="18.0"/>
-	<style name="Column header" forecolor="#666666" fontName="Arial" fontSize="12.0" bold="true"/>
-	<style name="Detail" fontName="Arial" fontSize="12.0"/>
+	<style name="Title" fontName="DejaVu Sans" fontSize="26.0" bold="true"/>
+	<style name="SubTitle" forecolor="#666666" fontName="DejaVu Sans" fontSize="18.0"/>
+	<style name="Column header" forecolor="#666666" fontName="DejaVu Sans" fontSize="12.0" bold="true"/>
+	<style name="Detail" fontName="DejaVu Sans" fontSize="12.0"/>
 	<parameter name="LOGO_STREAM" class="java.io.InputStream"/>
 	<query language="SQL"><![CDATA[SELECT id, email, fullname, role FROM users]]></query>
 	<field name="id" class="java.lang.Integer">
@@ -30,7 +29,7 @@
 	</field>
 	<background splitType="Stretch"/>
 	<title height="70" splitType="Stretch">
-		<element kind="image" uuid="d7cb9de5-f1d6-4e9a-8441-72f5e2127742" x="275" y="0" width="300" height="64">
+		<element kind="image" uuid="d7cb9de5-f1d6-4e9a-8441-72f5e2127742" x="275" y="0" width="280" height="64">
 			<expression><![CDATA[$P{LOGO_STREAM}]]></expression>
 		</element>
 		<element kind="staticText" uuid="3eb8e1ab-7e38-4368-89db-62b6501a8c67" x="0" y="13" width="263" height="33" fontSize="15.0" vTextAlign="Middle" style="Title">

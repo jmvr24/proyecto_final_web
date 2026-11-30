@@ -24,7 +24,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
@@ -157,7 +157,7 @@ class StorefrontTemplateRenderingTest {
         Order order = new Order();
         order.setId(77);
         order.setUser(buyer);
-        order.setOrderDate(new Date());
+        order.setOrderDate(LocalDateTime.of(2026, 11, 30, 14, 35));
         order.setShippingAddress(address);
         order.setStatus("PENDIENTE_ENTREGA");
         order.setPaymentMethod("Contra entrega");
@@ -181,6 +181,7 @@ class StorefrontTemplateRenderingTest {
                 .andExpect(content().string(containsString("Logo Restaurante Avenida")))
                 .andExpect(content().string(not(containsString("Logo de Nancy"))))
                 .andExpect(content().string(containsString("PENDIENTE_ENTREGA")))
+                .andExpect(content().string(containsString("30/11/2026 14:35")))
                 .andExpect(content().string(containsString("Alerta de prueba")));
 
         mockMvc.perform(get("/confirmacion")

@@ -4,8 +4,6 @@ package com.proyectoUltimo.Proyecto.model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
-import java.util.Date;
-
 
 @Entity
 @Table(name ="users", uniqueConstraints = @UniqueConstraint(columnNames = "email"))

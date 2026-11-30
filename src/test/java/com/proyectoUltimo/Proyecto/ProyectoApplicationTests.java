@@ -21,7 +21,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
@@ -173,7 +172,7 @@ class ProyectoApplicationTests {
         try {
             firstOrder = new Order();
             firstOrder.setUser(user);
-            firstOrder.setOrderDate(new Date());
+            firstOrder.setOrderDate(LocalDateTime.now());
             firstOrder.setTotalAmount(new BigDecimal("30000.00"));
             firstOrder.setStatus("SIMULADO_PAGADO");
             firstOrder.setPaymentMethod("Simulación Sandbox (Tarjeta)");
@@ -183,7 +182,7 @@ class ProyectoApplicationTests {
 
             secondOrder = new Order();
             secondOrder.setUser(user);
-            secondOrder.setOrderDate(new Date());
+            secondOrder.setOrderDate(LocalDateTime.now());
             secondOrder.setTotalAmount(new BigDecimal("45000.00"));
             secondOrder.setStatus("SIMULADO_PAGADO");
             secondOrder.setPaymentMethod("Simulación Sandbox (Tarjeta)");

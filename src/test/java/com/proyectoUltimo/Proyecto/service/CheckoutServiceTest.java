@@ -102,6 +102,7 @@ class CheckoutServiceTest {
 
         // 3 * 19999.99 (59999.97) + 1 * 10000.01 (10000.01) + 5000.00 shipping = 74999.98
         assertEquals(new BigDecimal("74999.98"), saved.getTotalAmount());
+        org.junit.jupiter.api.Assertions.assertNotNull(saved.getOrderDate());
     }
 
     @Test

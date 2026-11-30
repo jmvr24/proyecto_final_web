@@ -15,8 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -158,7 +158,7 @@ public class CheckoutServiceImpl implements CheckoutService {
     private Order buildOrder(User user, Address address, String paymentMethodCode) {
         Order order = new Order();
         order.setUser(user);
-        order.setOrderDate(new Date());
+        order.setOrderDate(LocalDateTime.now());
         order.setStatus(METHOD_CASH_ON_DELIVERY.equals(paymentMethodCode)
                 ? STATUS_PENDING_DELIVERY
                 : STATUS_SANDBOX_PAID);

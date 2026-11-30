@@ -97,7 +97,7 @@
 					</td>
 					<td th:text="${order.totalAmount != null ? '$' + #numbers.formatDecimal(order.totalAmount, 1, 2) : '$0.00'}"></td>
 					<td th:text="${order.user != null ? order.user.fullname : '-'}"></td>
-					<td th:text="${order.orderDate != null ? #dates.format(order.orderDate, 'dd/MM/yyyy HH:mm') : '-'}"></td>
+					<td th:text="${order.orderDate != null ? #temporals.format(order.orderDate, 'dd/MM/yyyy HH:mm') : '-'}"></td>
 					<td th:if="${order.shippingAddress != null}"><span
 						th:text="'Calle: ' + ${order.shippingAddress.street} + ', Ciudad: ' + ${order.shippingAddress.city} + ', Estado: ' + ${order.shippingAddress.state} + ', País: ' + ${order.shippingAddress.country} + ', Código Postal: ' + ${order.shippingAddress.postalCode}"></span>
 					</td>

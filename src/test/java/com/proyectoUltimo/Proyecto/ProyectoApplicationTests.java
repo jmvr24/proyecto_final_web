@@ -12,9 +12,12 @@ import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
 import com.proyectoUltimo.Proyecto.repository.UserRepository;
 import com.proyectoUltimo.Proyecto.service.CheckoutService;
 import com.proyectoUltimo.Proyecto.service.CheckoutValidationException;
+import com.proyectoUltimo.Proyecto.service.CustomUserDetail;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -22,12 +25,21 @@ import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
+@AutoConfigureMockMvc
 class ProyectoApplicationTests {
+
+    @Autowired
+    private MockMvc mockMvc;
 
     @Autowired
     private CheckoutService checkoutService;
@@ -46,6 +58,28 @@ class ProyectoApplicationTests {
 
     @Test
     void contextLoads() {
+    }
+
+    @Test
+    void openApiAndSwaggerUiWorkForAdminAndRejectRegularUser() throws Exception {
+        CustomUserDetail admin = new CustomUserDetail(new User("admin-openapi@test.local", "hash", "ADMIN", "Admin OpenAPI"));
+        CustomUserDetail regular = new CustomUserDetail(new User("user-openapi@test.local", "hash", "USER", "User OpenAPI"));
+
+        mockMvc.perform(get("/v3/api-docs").with(user(admin)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("\"openapi\"")))
+                .andExpect(content().string(containsString("/api/admin_user")))
+                .andExpect(content().string(containsString("/api/products")));
+
+        mockMvc.perform(get("/swagger-ui/index.html").with(user(admin)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Swagger UI")));
+
+        mockMvc.perform(get("/v3/api-docs").with(user(regular)))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/swagger-ui/index.html").with(user(regular)))
+                .andExpect(status().isForbidden());
     }
 
     @Test

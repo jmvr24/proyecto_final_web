@@ -1,8 +1,8 @@
 package com.proyectoUltimo.Proyecto.controller;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import com.proyectoUltimo.Proyecto.dto.CartItemRequest;
 import com.proyectoUltimo.Proyecto.model.Order;
 import com.proyectoUltimo.Proyecto.model.OrderItem;
@@ -93,7 +93,7 @@ public class ProductsPagoController {
         List<CartItemRequest> cartItems;
         try {
             cartItems = extractCartItems(paymentForm, session);
-        } catch (JsonProcessingException | IllegalArgumentException e) {
+        } catch (JacksonException | IllegalArgumentException e) {
             log.warn("Rejected checkout with invalid cart payload for user {}", user.getEmail());
             model.addAttribute("error", "Los datos del carrito tienen un formato inválido.");
             return "pago";
@@ -184,8 +184,7 @@ public class ProductsPagoController {
         return user;
     }
 
-    private List<CartItemRequest> extractCartItems(PaymentForm paymentForm, HttpSession session)
-            throws JsonProcessingException {
+    private List<CartItemRequest> extractCartItems(PaymentForm paymentForm, HttpSession session) {
         String carritoData = paymentForm.getCarritoData();
         if (carritoData != null && !carritoData.isBlank()) {
             return objectMapper.readValue(carritoData, CART_LIST_TYPE);

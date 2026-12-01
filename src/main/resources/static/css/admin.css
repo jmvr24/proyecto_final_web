@@ -1,70 +1,48 @@
-body {
-	margin: 0;
-	font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-	background-color: #e0e0e0;
-	min-height: 100vh;
-	display: flex;
-	flex-direction: column;
+/* Admin dashboard layout aligned to theme.css Black/White/Green/Red tokens */
+.av-admin-header-bar {
+  border-bottom: 1px solid var(--av-border);
+  padding-bottom: 1rem;
+  margin-bottom: 2rem;
 }
 
-header {
-	background-color: #000000;
-	color: black;
-	padding: 10px 0;
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
+.av-admin-card {
+  background-color: var(--av-white);
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-md);
+  box-shadow: var(--av-shadow-sm);
+  padding: 1.5rem;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 
-.logo {
-	padding: 5px 20px;
-	margin-left: 20px;
-	border-radius: 5px;
-	font-size: 1.5rem;
+.av-admin-card:hover {
+  border-color: var(--av-black);
+  box-shadow: var(--av-shadow-md);
 }
 
-.nav-links {
-	background-color: #8BC34A;
-	padding: 10px 20px;
-	border-radius: 5px;
-	margin-right: 20px;
-	display: flex;
-	gap: 20px;
-	align-items: center;
+.av-admin-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--av-radius-sm);
+  background-color: var(--av-surface-subtle);
+  color: var(--av-black);
+  border: 1px solid var(--av-border);
+  font-size: 1.25rem;
+  margin-bottom: 1rem;
 }
 
-.nav-links a {
-	color: black;
-	text-decoration: none;
-	font-weight: bold;
+.av-admin-card-icon--accent {
+  background-color: var(--av-green-soft);
+  color: var(--av-green);
+  border-color: var(--av-green);
 }
 
-
-.main-content {
-	flex: 1;
-	padding: 40px 20px;
-	text-align: center;
-}
-
-.card-custom {
-	background-color: white;
-	border-radius: 10px;
-	box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-	padding: 20px;
-	margin: 15px;
-}
-
-.card-custom h5 {
-	font-size: 1.3rem;
-}
-
-.card-custom p {
-	font-size: 1.1rem;
-}
-
-footer {
-	background-color: #000000;
-	color: #ffffff;
-	text-align: center;
-	padding: 10px 0;
+.av-admin-card p {
+  color: var(--av-ink-secondary);
 }

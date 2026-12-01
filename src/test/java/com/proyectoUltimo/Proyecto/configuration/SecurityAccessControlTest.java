@@ -159,13 +159,24 @@ class SecurityAccessControlTest {
     @Test
     void adminCanAccessAdminViewsAndFormsIncludeCsrfToken() throws Exception {
         CustomUserDetail admin = adminUser();
+        UserResponseDto sampleUser = new UserResponseDto(7, "laura@test.com", "Laura Gómez", "USER");
         when(orderService.listAllOrders()).thenReturn(List.of());
-        when(userService.listAllUsers()).thenReturn(List.of());
+        when(userService.listAllUsers()).thenReturn(List.of(sampleUser));
+        when(userService.getUserById(7)).thenReturn(sampleUser);
         when(productService.findAllAscendingById()).thenReturn(List.of());
 
-        mockMvc.perform(get("/admin").with(user(admin))).andExpect(status().isOk());
+        mockMvc.perform(get("/admin").with(user(admin)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Admin Demo")));
         mockMvc.perform(get("/admin_pedidos").with(user(admin))).andExpect(status().isOk());
-        mockMvc.perform(get("/admin_user").with(user(admin))).andExpect(status().isOk());
+        mockMvc.perform(get("/admin_user").with(user(admin)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Laura Gómez")))
+                .andExpect(content().string(containsString("laura@test.com")));
+        mockMvc.perform(get("/admin_user/perfil/7").with(user(admin)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Laura Gómez")))
+                .andExpect(content().string(containsString("laura@test.com")));
         mockMvc.perform(get("/admin_producto").with(user(admin))).andExpect(status().isOk());
         mockMvc.perform(get("/api/admin_user").with(user(admin))).andExpect(status().isOk());
 

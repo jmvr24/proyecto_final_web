@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:fragment="head(pageTitle, extraCss)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle}">Restaurante Avenida Rivera</title>
+    <link rel="icon" th:href="@{/images/logo_avenida-rivera.ico}">
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+          integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+          crossorigin="anonymous"
+          referrerpolicy="no-referrer">
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css"
+          integrity="sha384-CK2SzKma4jA5H/MXDUU7i1TqZlCFaD4T01vtyDFvPlD97JQyS+IsSh1nI2EFbpyk"
+          crossorigin="anonymous"
+          referrerpolicy="no-referrer">
+    <link rel="stylesheet" th:href="@{/css/theme.css}">
+    <link rel="stylesheet" th:if="${extraCss != null and !#strings.isEmpty(extraCss)}" th:href="@{${extraCss}}">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+            crossorigin="anonymous"
+            referrerpolicy="no-referrer"
+            defer></script>
+    <script th:src="@{/js/ui-helpers.js}" defer></script>
+</head>
+
+<body>
+
+<a th:fragment="skipLink" href="#main-content" class="visually-hidden-focusable av-skip-link">
+    Saltar al contenido principal
+</a>
+
+<div th:fragment="publicHeader(activePage, showCart)">
+    <header class="av-header px-3 px-md-4 py-2">
+        <div class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <a th:href="@{/}" class="av-brand">
+                <img th:src="@{/images/logo_avenida-rivera.ico}"
+                     alt="Logo del Restaurante Avenida Rivera"
+                     width="44" height="44">
+                <span class="av-brand-title">Restaurante Avenida Rivera</span>
+            </a>
+
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <div sec:authorize="isAuthenticated()" class="dropdown">
+                    <button class="btn btn-success btn-sm dropdown-toggle d-inline-flex align-items-center gap-1"
+                            type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-person-circle" aria-hidden="true"></i>
+                        <span th:text="${#authentication.principal instanceof T(com.proyectoUltimo.Proyecto.service.CustomUserDetail) ? #authentication.principal.fullname : #authentication.name}"></span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                        <li sec:authorize="hasAuthority('ADMIN')">
+                            <a class="dropdown-item" th:href="@{/admin}">
+                                <i class="bi bi-speedometer2 me-2" aria-hidden="true"></i>Panel Admin
+                            </a>
+                        </li>
+                        <li sec:authorize="hasAuthority('USER')">
+                            <a class="dropdown-item" th:href="@{/user}">
+                                <i class="bi bi-person-badge me-2" aria-hidden="true"></i>Mi Cuenta
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form th:action="@{/logout}" method="post">
+                                <button class="dropdown-item text-danger" type="submit">
+                                    <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Cerrar sesión
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+
+                <button th:if="${showCart}"
+                        class="btn btn-sm av-cart-btn position-relative d-inline-flex align-items-center gap-1"
+                        type="button"
+                        data-bs-toggle="offcanvas"
+                        data-bs-target="#offcanvasCart"
+                        aria-controls="offcanvasCart">
+                    <i class="bi bi-cart3" aria-hidden="true"></i>
+                    <span>Carrito</span>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill av-cart-badge"
+                          id="contador-carrito">0</span>
+                </button>
+
+                <div sec:authorize="isAnonymous()" class="d-flex align-items-center gap-2">
+                    <a th:href="@{/registration}" class="btn btn-success btn-sm">Crear Cuenta</a>
+                    <a th:href="@{/login}" class="btn btn-outline-light btn-sm">Inicio de sesión</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav class="navbar navbar-expand-lg av-nav" aria-label="Principal">
+        <div class="container">
+            <button class="navbar-toggler ms-auto" type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#publicNavbar"
+                    aria-controls="publicNavbar"
+                    aria-expanded="false"
+                    aria-label="Alternar navegación">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse justify-content-center" id="publicNavbar">
+                <ul class="navbar-nav gap-lg-2">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/}"
+                           th:attr="aria-current=${activePage == 'inicio' ? 'page' : null}">Inicio</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/producto}"
+                           th:attr="aria-current=${activePage == 'productos' ? 'page' : null}">Productos</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/sobreNosotros}"
+                           th:attr="aria-current=${activePage == 'nosotros' ? 'page' : null}">Sobre Nosotros</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/ubicacion}"
+                           th:attr="aria-current=${activePage == 'ubicacion' ? 'page' : null}">Ubicación</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+</div>
+
+<div th:fragment="adminHeader(activeSection)">
+    <header class="av-header px-3 px-md-4 py-2">
+        <div class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <a th:href="@{/admin}" class="av-brand">
+                <img th:src="@{/images/logo_avenida-rivera.ico}"
+                     alt="Logo Restaurante Avenida"
+                     width="44" height="44">
+                <span class="av-brand-title">Restaurante Avenida Rivera</span>
+                <span class="av-role-pill">Admin</span>
+            </a>
+
+            <div class="d-flex align-items-center gap-2">
+                <div sec:authorize="isAuthenticated()" class="dropdown">
+                    <button class="btn btn-success btn-sm dropdown-toggle d-inline-flex align-items-center gap-1"
+                            type="button" id="adminUserDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                        <span th:text="${#authentication.principal instanceof T(com.proyectoUltimo.Proyecto.service.CustomUserDetail) ? #authentication.principal.fullname : #authentication.name}"></span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="adminUserDropdown">
+                        <li>
+                            <a class="dropdown-item" th:href="@{/admin}">
+                                <i class="bi bi-speedometer2 me-2" aria-hidden="true"></i>Panel Admin
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" th:href="@{/}">
+                                <i class="bi bi-shop me-2" aria-hidden="true"></i>Ver Tienda
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form th:action="@{/logout}" method="post">
+                                <button class="dropdown-item text-danger" type="submit">
+                                    <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Cerrar sesión
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav class="navbar navbar-expand-lg av-nav" aria-label="Administración">
+        <div class="container">
+            <button class="navbar-toggler ms-auto" type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#adminNavbar"
+                    aria-controls="adminNavbar"
+                    aria-expanded="false"
+                    aria-label="Alternar navegación administrativa">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse justify-content-center" id="adminNavbar">
+                <ul class="navbar-nav gap-lg-2">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin}"
+                           th:attr="aria-current=${activeSection == 'panel' ? 'page' : null}">Panel</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin_producto}"
+                           th:attr="aria-current=${activeSection == 'productos' ? 'page' : null}">Productos</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin_pedidos}"
+                           th:attr="aria-current=${activeSection == 'pedidos' ? 'page' : null}">Pedidos</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin_user}"
+                           th:attr="aria-current=${activeSection == 'usuarios' ? 'page' : null}">Usuarios</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/}">Tienda</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+</div>
+
+<footer th:fragment="footer" class="av-footer pt-5 pb-3">
+    <div class="container px-4">
+        <div class="row gy-4 align-items-start">
+            <div class="col-12 col-md-7">
+                <h2 class="fw-bold mb-2">Restaurante Avenida Rivera</h2>
+                <p class="mb-1">KM 4 en Vía Rivera Bajo Pedregal</p>
+                <p class="av-footer-meta small mb-0">Lunes a Domingos: 8:00 AM - 6:00 PM</p>
+            </div>
+            <div class="col-12 col-md-5 text-md-end">
+                <h3 class="mb-2">Síguenos en Redes</h3>
+                <div class="d-inline-flex gap-2">
+                    <a href="https://www.facebook.com/share/17JyZfKmAQ/?mibextid=wwXIfr"
+                       target="_blank" rel="noopener noreferrer"
+                       class="av-social-link fs-4" aria-label="Facebook de Restaurante Avenida Rivera">
+                        <i class="bi bi-facebook" aria-hidden="true"></i>
+                    </a>
+                    <a href="https://www.instagram.com/restauranteavenidarivera?igsh=OXE3eXB4OGd6Z21s"
+                       target="_blank" rel="noopener noreferrer"
+                       class="av-social-link fs-4" aria-label="Instagram de Restaurante Avenida Rivera">
+                        <i class="bi bi-instagram" aria-hidden="true"></i>
+                    </a>
+                    <a href="https://www.tiktok.com/@gabriel.avenida8?_t=ZS-90O8O9TjMMU&amp;_r=1"
+                       target="_blank" rel="noopener noreferrer"
+                       class="av-social-link fs-4" aria-label="TikTok de Restaurante Avenida Rivera">
+                        <i class="bi bi-tiktok" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <hr class="border-secondary my-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center small av-footer-meta">
+            <span>2025 © Restaurante Avenida Rivera.</span>
+        </div>
+    </div>
+</footer>
+
+<div th:fragment="toastRegion">
+    <div id="av-toast-container"
+         class="toast-container position-fixed bottom-0 end-0 p-3 av-toast-container"
+         role="region"
+         aria-label="Notificaciones"></div>
+    <div id="av-live-announcer"
+         class="visually-hidden"
+         aria-live="polite"
+         aria-atomic="true"></div>
+</div>
+
+</body>
+</html>

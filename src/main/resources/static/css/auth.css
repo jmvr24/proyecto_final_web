@@ -1,0 +1,54 @@
+.av-auth-page {
+  min-height: 100dvh;
+  background-color: var(--av-black);
+  background-image:
+    linear-gradient(rgba(17, 19, 21, 0.72), rgba(17, 19, 21, 0.78)),
+    url('../images/restaurante.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.av-auth-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+
+.av-auth-card {
+  width: 100%;
+  max-width: 28rem;
+  background-color: var(--av-white);
+  color: var(--av-black);
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-lg);
+  box-shadow: var(--av-shadow-md);
+  padding: 2rem;
+}
+
+.av-auth-title {
+  font-size: 1.65rem;
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+.av-auth-subtitle {
+  color: var(--av-ink-secondary);
+  font-size: 0.95rem;
+  margin-bottom: 1.5rem;
+}
+
+.av-auth-switch {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--av-border);
+  text-align: center;
+  color: var(--av-ink-secondary);
+}
+
+@media (max-width: 576px) {
+  .av-auth-card {
+    padding: 1.5rem 1.25rem;
+  }
+}

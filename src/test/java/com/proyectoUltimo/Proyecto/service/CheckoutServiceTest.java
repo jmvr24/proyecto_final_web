@@ -3,9 +3,13 @@ package com.proyectoUltimo.Proyecto.service;
 import com.proyectoUltimo.Proyecto.dto.CartItemRequest;
 import com.proyectoUltimo.Proyecto.model.Address;
 import com.proyectoUltimo.Proyecto.model.Order;
+import com.proyectoUltimo.Proyecto.model.OrderItem;
+import com.proyectoUltimo.Proyecto.model.OrderStatus;
 import com.proyectoUltimo.Proyecto.model.PaymentForm;
 import com.proyectoUltimo.Proyecto.model.Product;
+import com.proyectoUltimo.Proyecto.model.Role;
 import com.proyectoUltimo.Proyecto.model.User;
+import tools.jackson.databind.ObjectMapper;
 import com.proyectoUltimo.Proyecto.repository.AddressRepository;
 import com.proyectoUltimo.Proyecto.repository.OrderRepository;
 import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
@@ -80,7 +84,7 @@ class CheckoutServiceTest {
 
     @Test
     void decrementsStockInAscendingProductIdOrderBeforePersistingAddressAndOrderWithBigDecimalPrecision() {
-        User user = new User("cliente@test.com", "hash", "USER", "Cliente Demo");
+        User user = new User("cliente@test.com", "hash", Role.USER, "Cliente Demo");
         Product p2 = product(2, "Plato B", "19999.99", 10);
         Product p9 = product(9, "Plato A", "10000.01", 10);
 
@@ -107,7 +111,7 @@ class CheckoutServiceTest {
 
     @Test
     void concurrentStockDepletionAbortsBeforeSavingAddressOrOrder() {
-        User user = new User("cliente@test.com", "hash", "USER", "Cliente Demo");
+        User user = new User("cliente@test.com", "hash", Role.USER, "Cliente Demo");
         Product p1 = product(1, "Mojarra", "25000.00", 5);
         Product p2 = product(2, "Pollo", "18000.00", 5);
 
@@ -140,5 +144,33 @@ class CheckoutServiceTest {
         Product persistedB = product(42, "A copy", "1000.00", 2);
         assertEquals(persistedA, persistedB);
         assertEquals(persistedA.hashCode(), persistedB.hashCode());
+    }
+
+    @Test
+    void orderAndOrderItemSerializeWithoutJsonRecursionOrUserLeak() {
+        User owner = new User("json@test.local", "$2a$10$secret", Role.USER, "Json Owner");
+        Address address = new Address();
+        address.setUser(owner);
+        address.setStreet("Calle 1");
+
+        Order order = new Order();
+        order.setId(10);
+        order.setUser(owner);
+        order.setShippingAddress(address);
+        order.setStatus(OrderStatus.SIMULADO_PAGADO);
+        order.setTransactionId("tx-json-10");
+
+        OrderItem item = new OrderItem();
+        item.setId(20);
+        item.setOrder(order);
+        item.setProduct(product(5, "Pollo", "30000.00", 2));
+        item.setQuantity(1);
+        item.setPrice(new BigDecimal("30000.00"));
+        order.setOrderItems(List.of(item));
+
+        String json = new ObjectMapper().writeValueAsString(order);
+        org.junit.jupiter.api.Assertions.assertTrue(json.contains("\"tx-json-10\""));
+        org.junit.jupiter.api.Assertions.assertFalse(json.contains("$2a$10$secret"));
+        org.junit.jupiter.api.Assertions.assertFalse(json.contains("json@test.local"));
     }
 }

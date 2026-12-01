@@ -1,6 +1,7 @@
 package com.proyectoUltimo.Proyecto.service;
 
 import com.proyectoUltimo.Proyecto.dto.RegisterRequestDto;
+import com.proyectoUltimo.Proyecto.model.Role;
 import com.proyectoUltimo.Proyecto.model.User;
 import com.proyectoUltimo.Proyecto.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +16,7 @@ import java.util.Locale;
 @Service
 public class UserServiceImpl implements UserService {
 
-    private static final String DEFAULT_USER_ROLE = "USER";
+    private static final Role DEFAULT_USER_ROLE = Role.USER;
 
     @Autowired
     private PasswordEncoder passwordEncoder;

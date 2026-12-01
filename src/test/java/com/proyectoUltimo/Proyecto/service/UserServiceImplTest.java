@@ -2,6 +2,7 @@ package com.proyectoUltimo.Proyecto.service;
 
 import com.proyectoUltimo.Proyecto.configuration.AdminBootstrapInitializer;
 import com.proyectoUltimo.Proyecto.dto.RegisterRequestDto;
+import com.proyectoUltimo.Proyecto.model.Role;
 import com.proyectoUltimo.Proyecto.model.User;
 import com.proyectoUltimo.Proyecto.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -40,7 +41,7 @@ class UserServiceImplTest {
         User saved = userService.save(dto);
 
         assertThat(saved.getEmail()).isEqualTo("adminhacker@gmail.com");
-        assertThat(saved.getRole()).isEqualTo("USER");
+        assertThat(saved.getRole()).isEqualTo(Role.USER);
         assertThat(saved.getFullname()).isEqualTo("Ada Lovelace");
         assertThat(saved.getPassword()).isEqualTo("hashed-pw");
     }
@@ -49,7 +50,7 @@ class UserServiceImplTest {
     void publicRegistrationRejectsDuplicateEmailCaseInsensitively() {
         RegisterRequestDto dto = new RegisterRequestDto("User@Example.com", "StrongPass123", "User One");
         when(userRepository.findByEmailIgnoreCase("user@example.com"))
-                .thenReturn(new User("user@example.com", "hash", "USER", "User One"));
+                .thenReturn(new User("user@example.com", "hash", Role.USER, "User One"));
 
         assertThatThrownBy(() -> userService.save(dto))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -76,7 +77,7 @@ class UserServiceImplTest {
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(captor.capture());
         assertThat(captor.getValue().getEmail()).isEqualTo("owner@restaurante.test");
-        assertThat(captor.getValue().getRole()).isEqualTo("ADMIN");
+        assertThat(captor.getValue().getRole()).isEqualTo(Role.ADMIN);
         assertThat(captor.getValue().getPassword()).isEqualTo("encoded-admin");
     }
 

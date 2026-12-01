@@ -2,6 +2,7 @@ package com.proyectoUltimo.Proyecto.controller;
 
 import com.proyectoUltimo.Proyecto.configuration.SecurityConfig;
 import com.proyectoUltimo.Proyecto.model.Product;
+import com.proyectoUltimo.Proyecto.model.Role;
 import com.proyectoUltimo.Proyecto.model.User;
 import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
 import com.proyectoUltimo.Proyecto.service.CustomSuccesHandler;
@@ -38,7 +39,7 @@ class InventoryControllerTest {
     private UserDetailsService userDetailsService;
 
     private static CustomUserDetail adminUser() {
-        return new CustomUserDetail(new User("admin@test.com", "hash", "ADMIN", "Admin Demo"));
+        return new CustomUserDetail(new User("admin@test.com", "hash", Role.ADMIN, "Admin Demo"));
     }
 
     private static Product productWithStock(int id, Integer quantity) {

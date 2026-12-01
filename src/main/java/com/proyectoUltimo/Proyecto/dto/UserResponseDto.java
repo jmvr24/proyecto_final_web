@@ -16,7 +16,7 @@ public record UserResponseDto(
                 user.getId(),
                 user.getEmail(),
                 user.getFullname(),
-                user.getRole()
+                user.getRole() != null ? user.getRole().name() : null
         );
     }
 }

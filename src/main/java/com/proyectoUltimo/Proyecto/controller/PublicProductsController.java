@@ -1,6 +1,5 @@
 package com.proyectoUltimo.Proyecto.controller;
 
-import com.proyectoUltimo.Proyecto.dto.ProductDto;
 import com.proyectoUltimo.Proyecto.model.Product;
 import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
 

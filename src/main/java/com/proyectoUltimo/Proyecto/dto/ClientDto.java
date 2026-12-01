@@ -1,8 +1,9 @@
 package com.proyectoUltimo.Proyecto.dto;
 
+import com.proyectoUltimo.Proyecto.model.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -19,9 +20,8 @@ public class ClientDto {
     @Size(max = 120, message = "El nombre completo no puede superar los 120 caracteres")
     private String fullname;
 
-    @NotBlank(message = "¿Qué rol tendrá el usuario?")
-    @Pattern(regexp = "^(USER|ADMIN)$", message = "El rol debe ser USER o ADMIN")
-    private String role;
+    @NotNull(message = "El rol debe ser USER o ADMIN")
+    private Role role;
 
     @NotBlank(message = "La contraseña es obligatoria")
     @Size(min = 8, max = 72, message = "La contraseña debe tener entre 8 y 72 caracteres")
@@ -43,11 +43,11 @@ public class ClientDto {
         this.fullname = fullname;
     }
 
-    public String getRole() {
+    public Role getRole() {
         return role;
     }
 
-    public void setRole(String role) {
+    public void setRole(Role role) {
         this.role = role;
     }
 

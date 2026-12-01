@@ -4,7 +4,9 @@ import com.proyectoUltimo.Proyecto.configuration.SecurityConfig;
 import com.proyectoUltimo.Proyecto.model.Address;
 import com.proyectoUltimo.Proyecto.model.Order;
 import com.proyectoUltimo.Proyecto.model.OrderItem;
+import com.proyectoUltimo.Proyecto.model.OrderStatus;
 import com.proyectoUltimo.Proyecto.model.Product;
+import com.proyectoUltimo.Proyecto.model.Role;
 import com.proyectoUltimo.Proyecto.model.User;
 import com.proyectoUltimo.Proyecto.repository.OrderRepository;
 import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
@@ -117,7 +119,7 @@ class StorefrontTemplateRenderingTest {
 
     @Test
     void authenticatedNavbarRendersCustomUserFullnameAndHandlesGenericSpringUserSafely() throws Exception {
-        User domainUser = new User("maria@test.com", "hash", "USER", "María Gómez");
+        User domainUser = new User("maria@test.com", "hash", Role.USER, "María Gómez");
 
         mockMvc.perform(get("/").with(user(new CustomUserDetail(domainUser))))
                 .andExpect(status().isOk())
@@ -137,8 +139,8 @@ class StorefrontTemplateRenderingTest {
 
     @Test
     void adminOrdersAndConfirmationRenderDynamicStatusFlashAlertsAndExactSingleShipping() throws Exception {
-        User admin = new User("admin@test.com", "hash", "ADMIN", "Admin Principal");
-        User buyer = new User("cliente@test.com", "hash", "USER", "Juan Cliente");
+        User admin = new User("admin@test.com", "hash", Role.ADMIN, "Admin Principal");
+        User buyer = new User("cliente@test.com", "hash", Role.USER, "Juan Cliente");
 
         Product dish = new Product();
         dish.setId(5);
@@ -159,7 +161,7 @@ class StorefrontTemplateRenderingTest {
         order.setUser(buyer);
         order.setOrderDate(LocalDateTime.of(2026, 11, 30, 14, 35));
         order.setShippingAddress(address);
-        order.setStatus("PENDIENTE_ENTREGA");
+        order.setStatus(OrderStatus.PENDIENTE_ENTREGA);
         order.setPaymentMethod("Contra entrega");
         order.setTransactionId("tx-render-77");
         order.setTotalAmount(new BigDecimal("55000.00"));

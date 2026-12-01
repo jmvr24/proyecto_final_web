@@ -1,6 +1,7 @@
 package com.proyectoUltimo.Proyecto.configuration;
 
 import com.proyectoUltimo.Proyecto.controller.*;
+import com.proyectoUltimo.Proyecto.model.Role;
 import com.proyectoUltimo.Proyecto.model.User;
 import com.proyectoUltimo.Proyecto.repository.OrderRepository;
 import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
@@ -107,11 +108,11 @@ class SecurityAccessControlTest {
     private UserPdfReportService userPdfReportService;
 
     private static CustomUserDetail regularUser() {
-        return new CustomUserDetail(new User("cliente@test.com", "hash", "USER", "Cliente Demo"));
+        return new CustomUserDetail(new User("cliente@test.com", "hash", Role.USER, "Cliente Demo"));
     }
 
     private static CustomUserDetail adminUser() {
-        return new CustomUserDetail(new User("admin@test.com", "hash", "ADMIN", "Admin Demo"));
+        return new CustomUserDetail(new User("admin@test.com", "hash", Role.ADMIN, "Admin Demo"));
     }
 
     @Test
@@ -231,7 +232,7 @@ class SecurityAccessControlTest {
     void adminCreateEncodesPasswordAndRejectsDuplicateEmailWithoutLeadingSlashView() throws Exception {
         CustomUserDetail admin = adminUser();
         when(userRepository.findByEmailIgnoreCase("duplicado@test.com"))
-                .thenReturn(new User("duplicado@test.com", "hash", "USER", "Existente"));
+                .thenReturn(new User("duplicado@test.com", "hash", Role.USER, "Existente"));
 
         mockMvc.perform(post("/create")
                         .with(user(admin))

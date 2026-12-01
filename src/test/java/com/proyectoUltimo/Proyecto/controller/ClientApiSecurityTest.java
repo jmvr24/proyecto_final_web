@@ -1,5 +1,6 @@
 package com.proyectoUltimo.Proyecto.controller;
 
+import com.proyectoUltimo.Proyecto.model.Role;
 import com.proyectoUltimo.Proyecto.model.User;
 import com.proyectoUltimo.Proyecto.repository.UserRepository;
 import com.proyectoUltimo.Proyecto.service.UserPdfReportService;
@@ -52,7 +53,7 @@ class ClientApiSecurityTest {
 
     @Test
     void listUsersNeverExposesPasswordHashes() throws Exception {
-        User user = new User("cliente@test.com", "$2a$10$secretBcryptHashValue", "USER", "Cliente Uno");
+        User user = new User("cliente@test.com", "$2a$10$secretBcryptHashValue", Role.USER, "Cliente Uno");
         user.setId(1);
         when(userRepository.findAll(any(Sort.class))).thenReturn(List.of(user));
 
@@ -65,7 +66,7 @@ class ClientApiSecurityTest {
 
     @Test
     void getUserByIdNeverExposesPasswordHash() throws Exception {
-        User user = new User("cliente@test.com", "$2a$10$secretBcryptHashValue", "USER", "Cliente Uno");
+        User user = new User("cliente@test.com", "$2a$10$secretBcryptHashValue", Role.USER, "Cliente Uno");
         user.setId(5);
         when(userRepository.findById(5)).thenReturn(Optional.of(user));
 
@@ -112,7 +113,7 @@ class ClientApiSecurityTest {
     @Test
     void createUserReturns409OnDuplicateEmail() throws Exception {
         when(userRepository.findByEmailIgnoreCase("duplicado@test.com"))
-                .thenReturn(new User("duplicado@test.com", "hash", "USER", "Existente"));
+                .thenReturn(new User("duplicado@test.com", "hash", Role.USER, "Existente"));
 
         mockMvc.perform(post("/api/admin_user")
                         .contentType(MediaType.APPLICATION_JSON)

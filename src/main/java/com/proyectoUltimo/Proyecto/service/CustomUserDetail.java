@@ -1,5 +1,6 @@
 package com.proyectoUltimo.Proyecto.service;
 
+import com.proyectoUltimo.Proyecto.model.Role;
 import com.proyectoUltimo.Proyecto.model.User;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -30,10 +31,10 @@ public class CustomUserDetail implements UserDetails {
         this.email = user.getEmail();
         this.fullname = user.getFullname();
         this.password = user.getPassword();
-        String role = user.getRole();
-        this.authorities = (role == null || role.isBlank())
+        Role role = user.getRole();
+        this.authorities = role == null
                 ? List.of()
-                : List.of(new SimpleGrantedAuthority(role.trim()));
+                : List.of(new SimpleGrantedAuthority(role.name()));
     }
 
     @Override

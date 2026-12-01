@@ -4,6 +4,7 @@ import com.proyectoUltimo.Proyecto.dto.CartItemRequest;
 import com.proyectoUltimo.Proyecto.model.Address;
 import com.proyectoUltimo.Proyecto.model.Order;
 import com.proyectoUltimo.Proyecto.model.OrderItem;
+import com.proyectoUltimo.Proyecto.model.OrderStatus;
 import com.proyectoUltimo.Proyecto.model.PaymentForm;
 import com.proyectoUltimo.Proyecto.model.Product;
 import com.proyectoUltimo.Proyecto.model.User;
@@ -33,8 +34,8 @@ public class CheckoutServiceImpl implements CheckoutService {
     private static final String METHOD_SANDBOX_PSE = "SIMULADO_PSE";
     private static final String METHOD_CASH_ON_DELIVERY = "CONTRA_ENTREGA";
 
-    private static final String STATUS_SANDBOX_PAID = "SIMULADO_PAGADO";
-    private static final String STATUS_PENDING_DELIVERY = "PENDIENTE_ENTREGA";
+    private static final OrderStatus STATUS_SANDBOX_PAID = OrderStatus.SIMULADO_PAGADO;
+    private static final OrderStatus STATUS_PENDING_DELIVERY = OrderStatus.PENDIENTE_ENTREGA;
 
     private final ProductsRepository productRepository;
     private final OrderRepository orderRepository;

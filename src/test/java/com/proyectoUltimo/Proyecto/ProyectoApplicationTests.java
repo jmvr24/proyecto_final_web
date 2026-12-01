@@ -3,8 +3,10 @@ package com.proyectoUltimo.Proyecto;
 import com.proyectoUltimo.Proyecto.dto.CartItemRequest;
 import com.proyectoUltimo.Proyecto.model.Address;
 import com.proyectoUltimo.Proyecto.model.Order;
+import com.proyectoUltimo.Proyecto.model.OrderStatus;
 import com.proyectoUltimo.Proyecto.model.PaymentForm;
 import com.proyectoUltimo.Proyecto.model.Product;
+import com.proyectoUltimo.Proyecto.model.Role;
 import com.proyectoUltimo.Proyecto.model.User;
 import com.proyectoUltimo.Proyecto.repository.AddressRepository;
 import com.proyectoUltimo.Proyecto.repository.OrderRepository;
@@ -61,8 +63,8 @@ class ProyectoApplicationTests {
 
     @Test
     void openApiAndSwaggerUiWorkForAdminAndRejectRegularUser() throws Exception {
-        CustomUserDetail admin = new CustomUserDetail(new User("admin-openapi@test.local", "hash", "ADMIN", "Admin OpenAPI"));
-        CustomUserDetail regular = new CustomUserDetail(new User("user-openapi@test.local", "hash", "USER", "User OpenAPI"));
+        CustomUserDetail admin = new CustomUserDetail(new User("admin-openapi@test.local", "hash", Role.ADMIN, "Admin OpenAPI"));
+        CustomUserDetail regular = new CustomUserDetail(new User("user-openapi@test.local", "hash", Role.USER, "User OpenAPI"));
 
         mockMvc.perform(get("/v3/api-docs").with(user(admin)))
                 .andExpect(status().isOk())
@@ -87,7 +89,7 @@ class ProyectoApplicationTests {
         User user = userRepository.save(new User(
                 "tx-rollback-" + uniqueSuffix + "@test.local",
                 "$2a$10$dummyhashfortesting0000000000000000000000000000000000",
-                "USER",
+                Role.USER,
                 "Tx Test User"));
 
         Product p1 = new Product();
@@ -154,7 +156,7 @@ class ProyectoApplicationTests {
         User user = userRepository.save(new User(
                 "addr-reuse-" + uniqueSuffix + "@test.local",
                 "$2a$10$dummyhashfortesting0000000000000000000000000000000000",
-                "USER",
+                Role.USER,
                 "Address Test User"));
 
         Address sharedAddress = new Address();
@@ -174,7 +176,7 @@ class ProyectoApplicationTests {
             firstOrder.setUser(user);
             firstOrder.setOrderDate(LocalDateTime.now());
             firstOrder.setTotalAmount(new BigDecimal("30000.00"));
-            firstOrder.setStatus("SIMULADO_PAGADO");
+            firstOrder.setStatus(OrderStatus.SIMULADO_PAGADO);
             firstOrder.setPaymentMethod("Simulación Sandbox (Tarjeta)");
             firstOrder.setTransactionId("tx-addr-1-" + uniqueSuffix);
             firstOrder.setShippingAddress(sharedAddress);
@@ -184,7 +186,7 @@ class ProyectoApplicationTests {
             secondOrder.setUser(user);
             secondOrder.setOrderDate(LocalDateTime.now());
             secondOrder.setTotalAmount(new BigDecimal("45000.00"));
-            secondOrder.setStatus("SIMULADO_PAGADO");
+            secondOrder.setStatus(OrderStatus.SIMULADO_PAGADO);
             secondOrder.setPaymentMethod("Simulación Sandbox (Tarjeta)");
             secondOrder.setTransactionId("tx-addr-2-" + uniqueSuffix);
             secondOrder.setShippingAddress(sharedAddress);

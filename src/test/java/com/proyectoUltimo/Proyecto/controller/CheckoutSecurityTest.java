@@ -4,7 +4,9 @@ import com.proyectoUltimo.Proyecto.configuration.SecurityConfig;
 import com.proyectoUltimo.Proyecto.model.Address;
 import com.proyectoUltimo.Proyecto.model.Order;
 import com.proyectoUltimo.Proyecto.model.OrderItem;
+import com.proyectoUltimo.Proyecto.model.OrderStatus;
 import com.proyectoUltimo.Proyecto.model.Product;
+import com.proyectoUltimo.Proyecto.model.Role;
 import com.proyectoUltimo.Proyecto.model.User;
 import com.proyectoUltimo.Proyecto.repository.AddressRepository;
 import com.proyectoUltimo.Proyecto.repository.OrderRepository;
@@ -69,15 +71,15 @@ class CheckoutSecurityTest {
     private UserDetailsService userDetailsService;
 
     private static User ownerUser() {
-        return new User("cliente@test.com", "hash", "USER", "Cliente Demo");
+        return new User("cliente@test.com", "hash", Role.USER, "Cliente Demo");
     }
 
     private static User otherUser() {
-        return new User("otro@test.com", "hash", "USER", "Otro Cliente");
+        return new User("otro@test.com", "hash", Role.USER, "Otro Cliente");
     }
 
     private static User adminUser() {
-        return new User("admin@test.com", "hash", "ADMIN", "Admin Demo");
+        return new User("admin@test.com", "hash", Role.ADMIN, "Admin Demo");
     }
 
     private static Product sampleProduct(Integer id, String name, String price, int quantity) {
@@ -106,7 +108,7 @@ class CheckoutSecurityTest {
         order.setTransactionId(transactionId);
         order.setShippingAddress(address);
         order.setTotalAmount(new BigDecimal("55000.00"));
-        order.setStatus("SIMULADO_PAGADO");
+        order.setStatus(OrderStatus.SIMULADO_PAGADO);
         order.setPaymentMethod("Simulación Sandbox (Tarjeta)");
 
         OrderItem item = new OrderItem();
@@ -305,7 +307,7 @@ class CheckoutSecurityTest {
         Order savedOrder = orderCaptor.getValue();
 
         assertEquals(0, new BigDecimal("69000.00").compareTo(savedOrder.getTotalAmount()));
-        assertEquals("SIMULADO_PAGADO", savedOrder.getStatus());
+        assertEquals(OrderStatus.SIMULADO_PAGADO, savedOrder.getStatus());
         assertEquals("Simulación Sandbox (Tarjeta)", savedOrder.getPaymentMethod());
         assertEquals(1, savedOrder.getOrderItems().size());
         assertEquals(2, savedOrder.getOrderItems().get(0).getQuantity());
@@ -340,7 +342,7 @@ class CheckoutSecurityTest {
 
         ArgumentCaptor<Order> orderCaptor = ArgumentCaptor.forClass(Order.class);
         verify(orderRepository).save(orderCaptor.capture());
-        assertEquals("PENDIENTE_ENTREGA", orderCaptor.getValue().getStatus());
+        assertEquals(OrderStatus.PENDIENTE_ENTREGA, orderCaptor.getValue().getStatus());
         assertEquals("Contra entrega", orderCaptor.getValue().getPaymentMethod());
         assertEquals(0, new BigDecimal("25000.00").compareTo(orderCaptor.getValue().getTotalAmount()));
     }
@@ -359,7 +361,7 @@ class CheckoutSecurityTest {
                         .with(user(new CustomUserDetail(other))))
                 .andExpect(status().isForbidden());
 
-        User upperCaseOwner = new User("CLIENTE@test.com", "hash", "USER", "Cliente Demo");
+        User upperCaseOwner = new User("CLIENTE@test.com", "hash", Role.USER, "Cliente Demo");
         mockMvc.perform(get("/confirmacion")
                         .param("transactionId", "tx-owner-123")
                         .with(user(new CustomUserDetail(upperCaseOwner))))

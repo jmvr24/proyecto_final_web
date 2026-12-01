@@ -1,5 +1,6 @@
 package com.proyectoUltimo.Proyecto.service;
 
+import com.proyectoUltimo.Proyecto.model.Role;
 import com.proyectoUltimo.Proyecto.model.User;
 import com.proyectoUltimo.Proyecto.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -29,7 +30,7 @@ class CustomUserDetailTest {
 
     @Test
     void customUserDetailAndAuthenticationTokenRoundTripThroughJavaSerialization() throws Exception {
-        User user = new User("admin@restaurante.test", "$2a$10$hashedPassword", "ADMIN", "Admin Principal");
+        User user = new User("admin@restaurante.test", "$2a$10$hashedPassword", Role.ADMIN, "Admin Principal");
         user.setId(42);
         CustomUserDetail original = new CustomUserDetail(user);
         UsernamePasswordAuthenticationToken token =
@@ -60,18 +61,15 @@ class CustomUserDetailTest {
     }
 
     @Test
-    void handlesNullIdAndNullOrBlankRoleWithoutThrowing() {
-        User transientUser = new User("cliente@test.local", "hash", "   ", "Cliente Demo");
-        CustomUserDetail blankRoleDetail = new CustomUserDetail(transientUser);
-
-        assertNull(blankRoleDetail.getAuthorities().stream().findFirst().orElse(null));
-        assertTrue(blankRoleDetail.getAuthorities().isEmpty());
-        assertEquals("Cliente Demo", blankRoleDetail.getFullname());
-        assertEquals("cliente@test.local", blankRoleDetail.getEmail());
-
+    void handlesNullIdAndNullRoleWithoutThrowing() {
         User nullRoleUser = new User("nullrole@test.local", "hash", null, "Null Role");
         CustomUserDetail nullRoleDetail = new CustomUserDetail(nullRoleUser);
+
+        assertNull(nullRoleDetail.getId());
+        assertNull(nullRoleDetail.getAuthorities().stream().findFirst().orElse(null));
         assertTrue(nullRoleDetail.getAuthorities().isEmpty());
+        assertEquals("Null Role", nullRoleDetail.getFullname());
+        assertEquals("nullrole@test.local", nullRoleDetail.getEmail());
 
         assertThrows(NullPointerException.class, () -> new CustomUserDetail(null));
     }
@@ -92,7 +90,7 @@ class CustomUserDetailTest {
     @Test
     void userDetailsServiceSupportsConstructorInjectionAndTrimsLookupEmail() {
         UserRepository repository = mock(UserRepository.class);
-        User stored = new User("cliente@restaurante.test", "$2a$10$hash", "USER", "Cliente Demo");
+        User stored = new User("cliente@restaurante.test", "$2a$10$hash", Role.USER, "Cliente Demo");
         stored.setId(7);
         when(repository.findByEmailIgnoreCase("cliente@restaurante.test")).thenReturn(stored);
 

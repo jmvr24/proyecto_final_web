@@ -1,6 +1,7 @@
 package com.proyectoUltimo.Proyecto.controller;
 
 import com.proyectoUltimo.Proyecto.dto.RegisterRequestDto;
+import com.proyectoUltimo.Proyecto.model.Role;
 import com.proyectoUltimo.Proyecto.model.User;
 import com.proyectoUltimo.Proyecto.service.CustomUserDetail;
 import com.proyectoUltimo.Proyecto.service.UserService;
@@ -31,7 +32,7 @@ class UserRegistrationSecurityTest {
     private UserService userService;
 
     private static CustomUserDetail samplePrincipal() {
-        return new CustomUserDetail(new User("tester@example.com", "hash", "USER", "Tester"));
+        return new CustomUserDetail(new User("tester@example.com", "hash", Role.USER, "Tester"));
     }
 
     @Test
@@ -70,7 +71,7 @@ class UserRegistrationSecurityTest {
     @Test
     void registrationSucceedsAndIgnoresArbitraryRoleParameter() throws Exception {
         when(userService.save(any(RegisterRequestDto.class)))
-                .thenReturn(new User("maria@example.com", "hash", "USER", "Maria Perez"));
+                .thenReturn(new User("maria@example.com", "hash", Role.USER, "Maria Perez"));
 
         mockMvc.perform(post("/registration")
                         .with(user(samplePrincipal()))

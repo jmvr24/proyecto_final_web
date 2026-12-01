@@ -1,5 +1,6 @@
 package com.proyectoUltimo.Proyecto.configuration;
 
+import com.proyectoUltimo.Proyecto.model.Role;
 import com.proyectoUltimo.Proyecto.model.User;
 import com.proyectoUltimo.Proyecto.repository.UserRepository;
 import org.slf4j.Logger;
@@ -58,7 +59,7 @@ public class AdminBootstrapInitializer implements ApplicationRunner {
         User admin = new User(
                 normalizedEmail,
                 passwordEncoder.encode(adminPassword),
-                "ADMIN",
+                Role.ADMIN,
                 resolvedFullname
         );
         userRepository.save(admin);

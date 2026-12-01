@@ -1,0 +1,29 @@
+# Build outputs & VCS
+target/
+.git/
+.github/
+.gitignore
+.gitattributes
+
+# Local secrets & runtime artifacts
+.env
+.env.*
+uploads/
+*.log
+
+# Local planning, audit & memory tooling
+ANALISIS_PROYECTO.md
+planificacion/
+odd/
+.engram/
+
+# IDE & OS files
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+*.iml
+.DS_Store
+Thumbs.db

@@ -1,39 +1,40 @@
 package com.proyectoUltimo.Proyecto.controller;
 
 import com.proyectoUltimo.Proyecto.configuration.SecurityConfig;
+import com.proyectoUltimo.Proyecto.exception.ResourceNotFoundException;
 import com.proyectoUltimo.Proyecto.model.Product;
 import com.proyectoUltimo.Proyecto.model.Role;
 import com.proyectoUltimo.Proyecto.model.User;
-import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
-import com.proyectoUltimo.Proyecto.service.CustomSuccesHandler;
+import com.proyectoUltimo.Proyecto.service.CustomSuccessHandler;
 import com.proyectoUltimo.Proyecto.service.CustomUserDetail;
+import com.proyectoUltimo.Proyecto.service.ProductService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(InventoryController.class)
-@Import({ SecurityConfig.class, CustomSuccesHandler.class })
+@Import({ SecurityConfig.class, CustomSuccessHandler.class })
 class InventoryControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
-    private ProductsRepository productsRepository;
+    private ProductService productService;
 
     @MockitoBean
     private UserDetailsService userDetailsService;
@@ -51,7 +52,16 @@ class InventoryControllerTest {
     }
 
     @Test
-    void rejectsZeroAndNegativeQuantitiesWithoutSaving() throws Exception {
+    void rejectsZeroAndNegativeQuantitiesWithFlashError() throws Exception {
+        when(productService.increaseStock(1, 0))
+                .thenThrow(new IllegalArgumentException("La cantidad debe ser al menos 1."));
+        when(productService.increaseStock(1, -4))
+                .thenThrow(new IllegalArgumentException("La cantidad debe ser al menos 1."));
+        when(productService.decreaseStock(1, 0))
+                .thenThrow(new IllegalArgumentException("La cantidad debe ser al menos 1."));
+        when(productService.decreaseStock(1, -2))
+                .thenThrow(new IllegalArgumentException("La cantidad debe ser al menos 1."));
+
         mockMvc.perform(post("/admin_producto/inventario/aumentar")
                         .param("id", "1")
                         .param("cantidad", "0")
@@ -59,7 +69,7 @@ class InventoryControllerTest {
                         .with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin_producto"))
-                .andExpect(flash().attributeExists("error"));
+                .andExpect(flash().attribute("error", "La cantidad debe ser al menos 1."));
 
         mockMvc.perform(post("/admin_producto/inventario/aumentar")
                         .param("id", "1")
@@ -68,7 +78,7 @@ class InventoryControllerTest {
                         .with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin_producto"))
-                .andExpect(flash().attributeExists("error"));
+                .andExpect(flash().attribute("error", "La cantidad debe ser al menos 1."));
 
         mockMvc.perform(post("/admin_producto/inventario/disminuir")
                         .param("id", "1")
@@ -77,7 +87,7 @@ class InventoryControllerTest {
                         .with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin_producto"))
-                .andExpect(flash().attributeExists("error"));
+                .andExpect(flash().attribute("error", "La cantidad debe ser al menos 1."));
 
         mockMvc.perform(post("/admin_producto/inventario/disminuir")
                         .param("id", "1")
@@ -86,49 +96,13 @@ class InventoryControllerTest {
                         .with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin_producto"))
-                .andExpect(flash().attributeExists("error"));
-
-        verify(productsRepository, never()).findById(any());
-        verify(productsRepository, never()).save(any());
+                .andExpect(flash().attribute("error", "La cantidad debe ser al menos 1."));
     }
 
     @Test
-    void handlesNullStockSafelyOnIncreaseAndRejectsDecreaseOnNullStock() throws Exception {
-        Product nullStockForIncrease = productWithStock(1, null);
-        when(productsRepository.findById(1)).thenReturn(Optional.of(nullStockForIncrease));
-
-        mockMvc.perform(post("/admin_producto/inventario/aumentar")
-                        .param("id", "1")
-                        .param("cantidad", "5")
-                        .with(user(adminUser()))
-                        .with(csrf()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin_producto"))
-                .andExpect(flash().attributeExists("success"));
-
-        assertThat(nullStockForIncrease.getQuantity()).isEqualTo(5);
-        verify(productsRepository).save(nullStockForIncrease);
-
-        Product nullStockForDecrease = productWithStock(2, null);
-        when(productsRepository.findById(2)).thenReturn(Optional.of(nullStockForDecrease));
-
-        mockMvc.perform(post("/admin_producto/inventario/disminuir")
-                        .param("id", "2")
-                        .param("cantidad", "1")
-                        .with(user(adminUser()))
-                        .with(csrf()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin_producto"))
-                .andExpect(flash().attribute("error", "No hay suficiente stock disponible para reducir."));
-
-        assertThat(nullStockForDecrease.getQuantity()).isNull();
-        verify(productsRepository, never()).save(nullStockForDecrease);
-    }
-
-    @Test
-    void rejectsOverReductionWithoutSaving() throws Exception {
-        Product product = productWithStock(3, 4);
-        when(productsRepository.findById(3)).thenReturn(Optional.of(product));
+    void rejectsOverReductionWithFlashError() throws Exception {
+        when(productService.decreaseStock(3, 5))
+                .thenThrow(new IllegalArgumentException("No hay suficiente stock disponible para reducir."));
 
         mockMvc.perform(post("/admin_producto/inventario/disminuir")
                         .param("id", "3")
@@ -138,15 +112,12 @@ class InventoryControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin_producto"))
                 .andExpect(flash().attribute("error", "No hay suficiente stock disponible para reducir."));
-
-        assertThat(product.getQuantity()).isEqualTo(4);
-        verify(productsRepository, never()).save(any());
     }
 
     @Test
-    void persistsUpdatedStockOnValidIncreaseAndDecrease() throws Exception {
-        Product product = productWithStock(4, 10);
-        when(productsRepository.findById(4)).thenReturn(Optional.of(product));
+    void redirectsWithSuccessOnValidIncreaseAndDecrease() throws Exception {
+        when(productService.increaseStock(4, 3)).thenReturn(productWithStock(4, 13));
+        when(productService.decreaseStock(4, 5)).thenReturn(productWithStock(4, 8));
 
         mockMvc.perform(post("/admin_producto/inventario/aumentar")
                         .param("id", "4")
@@ -157,8 +128,6 @@ class InventoryControllerTest {
                 .andExpect(redirectedUrl("/admin_producto"))
                 .andExpect(flash().attributeExists("success"));
 
-        assertThat(product.getQuantity()).isEqualTo(13);
-
         mockMvc.perform(post("/admin_producto/inventario/disminuir")
                         .param("id", "4")
                         .param("cantidad", "5")
@@ -168,13 +137,18 @@ class InventoryControllerTest {
                 .andExpect(redirectedUrl("/admin_producto"))
                 .andExpect(flash().attributeExists("success"));
 
-        assertThat(product.getQuantity()).isEqualTo(8);
-        verify(productsRepository, times(2)).save(product);
+        verify(productService).increaseStock(4, 3);
+        verify(productService).decreaseStock(4, 5);
     }
 
     @Test
-    void handlesMissingProductGracefullyWithFlashError() throws Exception {
-        when(productsRepository.findById(999)).thenReturn(Optional.empty());
+    void handlesMissingProductAndDataAccessExceptionGracefullyWithFlashError() throws Exception {
+        when(productService.increaseStock(999, 2))
+                .thenThrow(new ResourceNotFoundException("Producto no encontrado."));
+        when(productService.decreaseStock(999, 2))
+                .thenThrow(new ResourceNotFoundException("Producto no encontrado."));
+        when(productService.increaseStock(888, 2))
+                .thenThrow(new DataAccessResourceFailureException("DB down"));
 
         mockMvc.perform(post("/admin_producto/inventario/aumentar")
                         .param("id", "999")
@@ -194,6 +168,13 @@ class InventoryControllerTest {
                 .andExpect(redirectedUrl("/admin_producto"))
                 .andExpect(flash().attribute("error", "Producto no encontrado."));
 
-        verify(productsRepository, never()).save(any());
+        mockMvc.perform(post("/admin_producto/inventario/aumentar")
+                        .param("id", "888")
+                        .param("cantidad", "2")
+                        .with(user(adminUser()))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin_producto"))
+                .andExpect(flash().attribute("error", "No se pudo actualizar el stock del producto."));
     }
 }

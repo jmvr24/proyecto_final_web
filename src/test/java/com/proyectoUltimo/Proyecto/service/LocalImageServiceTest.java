@@ -19,14 +19,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class LocalImageServicesTest {
+class LocalImageServiceTest {
 
     @TempDir
     Path tempDir;
 
     @Test
     void savesValidPngImageWithUuidFilenameInsideUploadDirectory() throws IOException {
-        LocalImageServices service = new LocalImageServices(tempDir.toString());
+        LocalImageService service = new LocalImageService(tempDir.toString());
         byte[] pngBytes = createValidImageBytes("png");
         MockMultipartFile file = new MockMultipartFile(
                 "imagen", "dish.png", "image/png", pngBytes);
@@ -38,7 +38,7 @@ class LocalImageServicesTest {
 
     @Test
     void savesValidJpegImageWithUuidFilenameInsideUploadDirectory() throws IOException {
-        LocalImageServices service = new LocalImageServices(tempDir.toString());
+        LocalImageService service = new LocalImageService(tempDir.toString());
         byte[] jpegBytes = createValidImageBytes("jpeg");
         MockMultipartFile file = new MockMultipartFile(
                 "imagen", "dish.jpeg", "image/jpeg", jpegBytes);
@@ -50,7 +50,7 @@ class LocalImageServicesTest {
 
     @Test
     void savesValidMinimalWebpImageWithUuidFilenameInsideUploadDirectory() throws IOException {
-        LocalImageServices service = new LocalImageServices(tempDir.toString());
+        LocalImageService service = new LocalImageService(tempDir.toString());
         byte[] vp8lBytes = createValidVp8lWebpBytes();
         MockMultipartFile vp8lFile = new MockMultipartFile(
                 "imagen", "dish-lossless.webp", "image/webp", vp8lBytes);
@@ -68,7 +68,7 @@ class LocalImageServicesTest {
 
     @Test
     void rejectsTruncatedAndSpoofedScriptWebpPayloadsWithoutWritingAnyFile() throws IOException {
-        LocalImageServices service = new LocalImageServices(tempDir.toString());
+        LocalImageService service = new LocalImageService(tempDir.toString());
 
         byte[] truncated16ByteWebp = new byte[] {
                 'R', 'I', 'F', 'F',
@@ -106,7 +106,7 @@ class LocalImageServicesTest {
 
     @Test
     void rejectsHtmlDisguisedAsPngWithoutWritingAnyFile() throws IOException {
-        LocalImageServices service = new LocalImageServices(tempDir.toString());
+        LocalImageService service = new LocalImageService(tempDir.toString());
         byte[] htmlPayload = "<html><script>alert(1)</script></html>".getBytes(StandardCharsets.UTF_8);
         MockMultipartFile file = new MockMultipartFile(
                 "imagen", "evil.png", "image/png", htmlPayload);
@@ -120,7 +120,7 @@ class LocalImageServicesTest {
 
     @Test
     void rejectsSvgPayloadWithoutWritingAnyFile() throws IOException {
-        LocalImageServices service = new LocalImageServices(tempDir.toString());
+        LocalImageService service = new LocalImageService(tempDir.toString());
         byte[] svgPayload = "<svg onload=alert(1)></svg>".getBytes(StandardCharsets.UTF_8);
         MockMultipartFile file = new MockMultipartFile(
                 "imagen", "vector.svg", "image/svg+xml", svgPayload);
@@ -134,7 +134,7 @@ class LocalImageServicesTest {
 
     @Test
     void ignoresPathTraversalFilenameForValidPngAndRejectsFakeTraversalPayload() throws IOException {
-        LocalImageServices service = new LocalImageServices(tempDir.toString());
+        LocalImageService service = new LocalImageService(tempDir.toString());
         byte[] pngBytes = createValidImageBytes("png");
         MockMultipartFile validPngWithTraversalName = new MockMultipartFile(
                 "imagen", "../../etc/passwd.png", "image/png", pngBytes);
@@ -159,7 +159,7 @@ class LocalImageServicesTest {
 
     @Test
     void rejectsEmptyAndNullFilesWithoutWritingAnyFile() throws IOException {
-        LocalImageServices service = new LocalImageServices(tempDir.toString());
+        LocalImageService service = new LocalImageService(tempDir.toString());
         MockMultipartFile emptyFile = new MockMultipartFile(
                 "imagen", "empty.png", "image/png", new byte[0]);
 
@@ -176,7 +176,7 @@ class LocalImageServicesTest {
 
     @Test
     void rejectsSpoofedMagicBytesThatCannotBeDecoded() throws IOException {
-        LocalImageServices service = new LocalImageServices(tempDir.toString());
+        LocalImageService service = new LocalImageService(tempDir.toString());
         byte[] spoofedPng = new byte[] {
                 (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
                 '<', 's', 'c', 'r', 'i', 'p', 't', '>'
@@ -205,7 +205,7 @@ class LocalImageServicesTest {
 
     @Test
     void rejectsGifAndOversizedFilesWithoutWritingAnyFile() throws IOException {
-        LocalImageServices service = new LocalImageServices(tempDir.toString());
+        LocalImageService service = new LocalImageService(tempDir.toString());
         byte[] gifHeader = "GIF89a\u0001\u0000\u0001\u0000\u0000\u0000\u0000;"
                 .getBytes(StandardCharsets.ISO_8859_1);
         MockMultipartFile gifFile = new MockMultipartFile(
@@ -215,7 +215,7 @@ class LocalImageServicesTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Formato de imagen no permitido");
 
-        byte[] oversized = new byte[(int) LocalImageServices.MAX_FILE_SIZE_BYTES + 1];
+        byte[] oversized = new byte[(int) LocalImageService.MAX_FILE_SIZE_BYTES + 1];
         MockMultipartFile oversizedFile = new MockMultipartFile(
                 "imagen", "huge.png", "image/png", oversized);
 
@@ -228,7 +228,7 @@ class LocalImageServicesTest {
 
     @Test
     void deletesUploadedImageFileInsideUploadDirectory() throws IOException {
-        LocalImageServices service = new LocalImageServices(tempDir.toString());
+        LocalImageService service = new LocalImageService(tempDir.toString());
         byte[] pngBytes = createValidImageBytes("png");
         MockMultipartFile file = new MockMultipartFile(
                 "imagen", "dish.png", "image/png", pngBytes);
@@ -246,7 +246,7 @@ class LocalImageServicesTest {
 
     @Test
     void deleteIsNoOpForNullBlankAndStaticCatalogImagePaths() throws IOException {
-        LocalImageServices service = new LocalImageServices(tempDir.toString());
+        LocalImageService service = new LocalImageService(tempDir.toString());
         Path keepFile = tempDir.resolve("existing.png");
         Files.write(keepFile, createValidImageBytes("png"));
 
@@ -264,7 +264,7 @@ class LocalImageServicesTest {
         Path secretFile = tempDir.resolve("secret.txt");
         Files.writeString(secretFile, "do-not-delete", StandardCharsets.UTF_8);
 
-        LocalImageServices service = new LocalImageServices(uploadDir.toString());
+        LocalImageService service = new LocalImageService(uploadDir.toString());
 
         assertThatThrownBy(() -> service.delete("../secret.txt"))
                 .isInstanceOf(IllegalArgumentException.class);

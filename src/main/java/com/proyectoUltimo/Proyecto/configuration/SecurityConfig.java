@@ -1,6 +1,6 @@
 package com.proyectoUltimo.Proyecto.configuration;
 
-import com.proyectoUltimo.Proyecto.service.CustomSuccesHandler;
+import com.proyectoUltimo.Proyecto.service.CustomSuccessHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -22,10 +22,10 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    private final CustomSuccesHandler customSuccesHandler;
+    private final CustomSuccessHandler customSuccessHandler;
 
-    public SecurityConfig(CustomSuccesHandler customSuccesHandler) {
-        this.customSuccesHandler = customSuccesHandler;
+    public SecurityConfig(CustomSuccessHandler customSuccessHandler) {
+        this.customSuccessHandler = customSuccessHandler;
     }
 
     @Bean
@@ -67,7 +67,7 @@ public class SecurityConfig {
                 .formLogin(form -> form
                         .loginPage("/login")
                         .loginProcessingUrl("/login")
-                        .successHandler(customSuccesHandler)
+                        .successHandler(customSuccessHandler)
                         .permitAll())
                 .logout(logout -> logout
                         .logoutUrl("/logout")

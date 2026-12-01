@@ -8,25 +8,30 @@ import com.proyectoUltimo.Proyecto.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
+
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(UserController.class)
 class UserRegistrationSecurityTest {
 
     @Autowired
     private MockMvc mockMvc;
-
-    @MockitoBean
-    private UserDetailsService userDetailsService;
 
     @MockitoBean
     private UserService userService;
@@ -84,5 +89,41 @@ class UserRegistrationSecurityTest {
                 .andExpect(redirectedUrl("/login?registered"));
 
         verify(userService).save(any(RegisterRequestDto.class));
+    }
+
+    @Test
+    void userAndAdminPagesReuseCustomUserDetailPrincipalWithoutQueryingUserService() throws Exception {
+        CustomUserDetail regularPrincipal = samplePrincipal();
+        CustomUserDetail adminPrincipal = new CustomUserDetail(
+                new User("admin@example.com", "hash", Role.ADMIN, "Admin Principal"));
+
+        mockMvc.perform(get("/user").with(user(regularPrincipal)))
+                .andExpect(status().isOk())
+                .andExpect(view().name("user"))
+                .andExpect(model().attribute("user", regularPrincipal));
+
+        mockMvc.perform(get("/admin").with(user(adminPrincipal)))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin"))
+                .andExpect(model().attribute("user", adminPrincipal));
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void userPageFallsBackToUserServiceWhenPrincipalIsNotCustomUserDetail() throws Exception {
+        User domainUser = new User("fallback@example.com", "hash", Role.USER, "Fallback User");
+        when(userService.findRequiredByEmail("fallback@example.com")).thenReturn(domainUser);
+
+        org.springframework.security.core.userdetails.User genericPrincipal =
+                new org.springframework.security.core.userdetails.User(
+                        "fallback@example.com", "hash", List.of(new SimpleGrantedAuthority("USER")));
+
+        mockMvc.perform(get("/user").with(user(genericPrincipal)))
+                .andExpect(status().isOk())
+                .andExpect(view().name("user"))
+                .andExpect(model().attribute("user", domainUser));
+
+        verify(userService).findRequiredByEmail("fallback@example.com");
     }
 }

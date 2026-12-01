@@ -94,7 +94,7 @@ class CustomUserDetailTest {
         stored.setId(7);
         when(repository.findByEmailIgnoreCase("cliente@restaurante.test")).thenReturn(stored);
 
-        CustomeUserDetailService service = new CustomeUserDetailService(repository);
+        CustomUserDetailsService service = new CustomUserDetailsService(repository);
         UserDetails loaded = service.loadUserByUsername("  cliente@restaurante.test  ");
 
         CustomUserDetail detail = assertInstanceOf(CustomUserDetail.class, loaded);

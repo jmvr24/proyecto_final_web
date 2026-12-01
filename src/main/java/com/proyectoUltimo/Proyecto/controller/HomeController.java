@@ -17,14 +17,19 @@ public class HomeController {
         return "index";
     }
 
+    /**
+     * Renders the about-us page.
+     */
     @GetMapping("/sobreNosotros")
-    public String sobreNosotrs(){
+    public String sobreNosotros() {
         return "sobreNosotros";
     }
 
+    /**
+     * Renders the location page.
+     */
     @GetMapping("/ubicacion")
-    public String ubicacion(){
+    public String ubicacion() {
         return "ubicacion";
     }
-
 }

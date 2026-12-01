@@ -13,7 +13,6 @@ import java.util.UUID;
 
 import javax.imageio.ImageIO;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -24,7 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
  * and path traversal protection.
  */
 @Service
-public class LocalImageServices implements ImageService {
+public class LocalImageService implements ImageService {
 
     static final long MAX_FILE_SIZE_BYTES = 5L * 1024L * 1024L;
 
@@ -40,8 +39,7 @@ public class LocalImageServices implements ImageService {
 
     private final Path uploadDirectory;
 
-    @Autowired
-    public LocalImageServices(@Value("${app.upload.dir:uploads/images}") String uploadDir) {
+    public LocalImageService(@Value("${app.upload.dir:uploads/images}") String uploadDir) {
         if (uploadDir == null || uploadDir.isBlank()) {
             throw new IllegalArgumentException("Upload directory must not be blank");
         }

@@ -1,26 +1,32 @@
 package com.proyectoUltimo.Proyecto.configuration;
 
-import com.proyectoUltimo.Proyecto.controller.*;
+import com.proyectoUltimo.Proyecto.controller.AdminPedidosController;
+import com.proyectoUltimo.Proyecto.controller.ClientApiController;
+import com.proyectoUltimo.Proyecto.controller.ClienteController;
+import com.proyectoUltimo.Proyecto.controller.InventoryController;
+import com.proyectoUltimo.Proyecto.controller.ProductsApiController;
+import com.proyectoUltimo.Proyecto.controller.ProductsController;
+import com.proyectoUltimo.Proyecto.controller.PublicProductsController;
+import com.proyectoUltimo.Proyecto.controller.UserController;
+import com.proyectoUltimo.Proyecto.dto.ClientDto;
+import com.proyectoUltimo.Proyecto.dto.UserResponseDto;
+import com.proyectoUltimo.Proyecto.exception.DuplicateResourceException;
+import com.proyectoUltimo.Proyecto.exception.ResourceInUseException;
 import com.proyectoUltimo.Proyecto.model.Role;
 import com.proyectoUltimo.Proyecto.model.User;
-import com.proyectoUltimo.Proyecto.repository.OrderRepository;
-import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
-import com.proyectoUltimo.Proyecto.repository.UserRepository;
-import com.proyectoUltimo.Proyecto.service.CustomSuccesHandler;
+import com.proyectoUltimo.Proyecto.service.CustomSuccessHandler;
 import com.proyectoUltimo.Proyecto.service.CustomUserDetail;
-import com.proyectoUltimo.Proyecto.service.ImageService;
-import com.proyectoUltimo.Proyecto.service.UsReportService;
+import com.proyectoUltimo.Proyecto.service.OrderService;
+import com.proyectoUltimo.Proyecto.service.ProductService;
 import com.proyectoUltimo.Proyecto.service.UserPdfReportService;
 import com.proyectoUltimo.Proyecto.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.datasource.AbstractDataSource;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -29,33 +35,43 @@ import org.springframework.test.web.servlet.MockMvc;
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.util.List;
-import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(controllers = {
-        AdminPedidos.class,
+        AdminPedidosController.class,
         ClienteController.class,
         ProductsController.class,
         InventoryController.class,
-        ClientApiContrller.class,
+        ClientApiController.class,
         ProductsApiController.class,
         PublicProductsController.class,
         UserController.class
 })
 @Import({
         SecurityConfig.class,
-        CustomSuccesHandler.class,
+        CustomSuccessHandler.class,
         SecurityAccessControlTest.StubConfig.class
 })
 class SecurityAccessControlTest {
@@ -76,36 +92,25 @@ class SecurityAccessControlTest {
                 }
             };
         }
-
-        @Bean
-        UsReportService usReportService(UserRepository userRepository) {
-            return new UsReportService(userRepository);
-        }
     }
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
-    private OrderRepository orderRepository;
+    private OrderService orderService;
 
     @MockitoBean
-    private UserRepository userRepository;
-
-    @MockitoBean
-    private ProductsRepository productsRepository;
-
-    @MockitoBean
-    private ImageService imageService;
-
-    @MockitoBean
-    private UserDetailsService userDetailsService;
+    private ProductService productService;
 
     @MockitoBean
     private UserService userService;
 
     @MockitoBean
     private UserPdfReportService userPdfReportService;
+
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
     private static CustomUserDetail regularUser() {
         return new CustomUserDetail(new User("cliente@test.com", "hash", Role.USER, "Cliente Demo"));
@@ -117,7 +122,8 @@ class SecurityAccessControlTest {
 
     @Test
     void anonymousCanAccessPublicMenuStaticJsAndPublicProductApi() throws Exception {
-        when(productsRepository.findAll(any(Sort.class))).thenReturn(List.of());
+        when(productService.findAllDescendingById()).thenReturn(List.of());
+        when(productService.findAllResponsesDescendingById()).thenReturn(List.of());
 
         mockMvc.perform(get("/producto"))
                 .andExpect(status().isOk())
@@ -153,10 +159,9 @@ class SecurityAccessControlTest {
     @Test
     void adminCanAccessAdminViewsAndFormsIncludeCsrfToken() throws Exception {
         CustomUserDetail admin = adminUser();
-        when(userDetailsService.loadUserByUsername("admin@test.com")).thenReturn(admin);
-        when(orderRepository.findAll()).thenReturn(List.of());
-        when(userRepository.findAll(any(Sort.class))).thenReturn(List.of());
-        when(productsRepository.findAll(any(Sort.class))).thenReturn(List.of());
+        when(orderService.listAllOrders()).thenReturn(List.of());
+        when(userService.listAllUsers()).thenReturn(List.of());
+        when(productService.findAllAscendingById()).thenReturn(List.of());
 
         mockMvc.perform(get("/admin").with(user(admin))).andExpect(status().isOk());
         mockMvc.perform(get("/admin_pedidos").with(user(admin))).andExpect(status().isOk());
@@ -186,8 +191,9 @@ class SecurityAccessControlTest {
         mockMvc.perform(post("/logout").with(user(admin)))
                 .andExpect(status().isForbidden());
 
-        verify(orderRepository, never()).deleteById(any());
-        verify(userRepository, never()).deleteById(any());
+        verify(orderService, never()).deleteOrder(any());
+        verify(userService, never()).deleteUser(any());
+        verify(productService, never()).deleteProduct(anyInt());
     }
 
     @Test
@@ -203,24 +209,24 @@ class SecurityAccessControlTest {
         mockMvc.perform(get("/logout").with(user(admin)))
                 .andExpect(status().isNotFound());
 
-        verify(orderRepository, never()).deleteById(any());
-        verify(userRepository, never()).deleteById(any());
-
-        when(productsRepository.findById(3)).thenReturn(Optional.empty());
+        verify(orderService, never()).deleteOrder(any());
+        verify(userService, never()).deleteUser(any());
+        verify(productService, never()).deleteProduct(anyInt());
 
         mockMvc.perform(post("/admin_pedidos/eliminar/1").with(user(admin)).with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin_pedidos"));
-        verify(orderRepository).deleteById(1);
+        verify(orderService).deleteOrder(1);
 
         mockMvc.perform(post("/admin_user/eliminar/2").with(user(admin)).with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin_user"));
-        verify(userRepository).deleteById(2);
+        verify(userService).deleteUser(2);
 
         mockMvc.perform(post("/admin_producto/ProductDelete").param("id", "3").with(user(admin)).with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin_producto"));
+        verify(productService).deleteProduct(3);
 
         mockMvc.perform(post("/logout").with(user(admin)).with(csrf()))
                 .andExpect(status().is3xxRedirection())
@@ -229,10 +235,10 @@ class SecurityAccessControlTest {
     }
 
     @Test
-    void adminCreateEncodesPasswordAndRejectsDuplicateEmailWithoutLeadingSlashView() throws Exception {
+    void adminCreateDelegatesToUserServiceAndRejectsDuplicateEmailWithoutLeadingSlashView() throws Exception {
         CustomUserDetail admin = adminUser();
-        when(userRepository.findByEmailIgnoreCase("duplicado@test.com"))
-                .thenReturn(new User("duplicado@test.com", "hash", Role.USER, "Existente"));
+        when(userService.createAdminUser(any(ClientDto.class)))
+                .thenThrow(new DuplicateResourceException("El correo ya está registrado"));
 
         mockMvc.perform(post("/create")
                         .with(user(admin))
@@ -245,7 +251,8 @@ class SecurityAccessControlTest {
                 .andExpect(view().name("create"))
                 .andExpect(model().attributeHasFieldErrors("clientDto", "email"));
 
-        when(userRepository.findByEmailIgnoreCase("nuevo@test.com")).thenReturn(null);
+        when(userService.createAdminUser(any(ClientDto.class)))
+                .thenReturn(new UserResponseDto(10, "nuevo@test.com", "Nuevo Usuario", "USER"));
 
         mockMvc.perform(post("/create")
                         .with(user(admin))
@@ -257,20 +264,20 @@ class SecurityAccessControlTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin_user"));
 
-        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
-        verify(userRepository).save(captor.capture());
-        User saved = captor.getValue();
-        assertEquals("nuevo@test.com", saved.getEmail());
-        assertNotNull(saved.getPassword());
-        assertNotEquals("Password123!", saved.getPassword());
-        assertTrue(saved.getPassword().startsWith("$2"));
+        ArgumentCaptor<ClientDto> captor = ArgumentCaptor.forClass(ClientDto.class);
+        verify(userService, times(2)).createAdminUser(captor.capture());
+        ClientDto validRequest = captor.getAllValues().get(1);
+        assertEquals("Nuevo@Test.com", validRequest.getEmail());
+        assertEquals("Nuevo Usuario", validRequest.getFullname());
+        assertEquals(Role.USER, validRequest.getRole());
     }
 
     @Test
-    void adminDeleteUserHandlesDataIntegrityViolationWithFlashError() throws Exception {
+    void adminDeleteUserHandlesResourceInUseExceptionWithFlashError() throws Exception {
         CustomUserDetail admin = adminUser();
-        doThrow(new DataIntegrityViolationException("FK constraint"))
-                .when(userRepository).deleteById(77);
+        doThrow(new ResourceInUseException(
+                "No se puede eliminar el usuario porque tiene pedidos o direcciones asociadas."))
+                .when(userService).deleteUser(77);
 
         mockMvc.perform(post("/admin_user/eliminar/77").with(user(admin)).with(csrf()))
                 .andExpect(status().is3xxRedirection())

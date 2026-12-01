@@ -18,7 +18,7 @@ import java.net.URI;
  * requests first and otherwise routes authenticated users by authority.
  */
 @Service
-public class CustomSuccesHandler implements AuthenticationSuccessHandler {
+public class CustomSuccessHandler implements AuthenticationSuccessHandler {
 
     private final RequestCache requestCache = new HttpSessionRequestCache();
 

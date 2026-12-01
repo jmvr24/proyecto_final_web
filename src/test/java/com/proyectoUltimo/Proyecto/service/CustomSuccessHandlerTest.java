@@ -14,9 +14,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-class CustomSuccesHandlerTest {
+class CustomSuccessHandlerTest {
 
-    private final CustomSuccesHandler handler = new CustomSuccesHandler();
+    private final CustomSuccessHandler handler = new CustomSuccessHandler();
     private final HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
 
     @Test

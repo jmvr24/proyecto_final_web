@@ -1,22 +1,19 @@
 package com.proyectoUltimo.Proyecto.controller;
 
-import tools.jackson.core.JacksonException;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
 import com.proyectoUltimo.Proyecto.dto.CartItemRequest;
 import com.proyectoUltimo.Proyecto.model.Order;
 import com.proyectoUltimo.Proyecto.model.OrderItem;
 import com.proyectoUltimo.Proyecto.model.PaymentForm;
 import com.proyectoUltimo.Proyecto.model.User;
-import com.proyectoUltimo.Proyecto.repository.OrderRepository;
-import com.proyectoUltimo.Proyecto.repository.UserRepository;
 import com.proyectoUltimo.Proyecto.service.CheckoutService;
 import com.proyectoUltimo.Proyecto.service.CheckoutValidationException;
+import com.proyectoUltimo.Proyecto.service.OrderService;
+import com.proyectoUltimo.Proyecto.service.UserService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.access.AccessDeniedException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -25,6 +22,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -33,8 +33,8 @@ import java.util.List;
 
 /**
  * Controller managing the academic sandbox checkout flow and order confirmation.
- * Delegates transactional pricing, stock locking, and persistence to CheckoutService,
- * and enforces order ownership on confirmation views.
+ * Delegates transactional pricing, stock locking, and persistence to {@link CheckoutService},
+ * user lookups to {@link UserService}, and ownership-checked order confirmation to {@link OrderService}.
  */
 @Controller
 public class ProductsPagoController {
@@ -43,17 +43,17 @@ public class ProductsPagoController {
     private static final TypeReference<List<CartItemRequest>> CART_LIST_TYPE = new TypeReference<>() {};
 
     private final CheckoutService checkoutService;
-    private final UserRepository userRepository;
-    private final OrderRepository orderRepository;
+    private final UserService userService;
+    private final OrderService orderService;
     private final ObjectMapper objectMapper;
 
     public ProductsPagoController(CheckoutService checkoutService,
-                                  UserRepository userRepository,
-                                  OrderRepository orderRepository,
+                                  UserService userService,
+                                  OrderService orderService,
                                   ObjectMapper objectMapper) {
         this.checkoutService = checkoutService;
-        this.userRepository = userRepository;
-        this.orderRepository = orderRepository;
+        this.userService = userService;
+        this.orderService = orderService;
         this.objectMapper = objectMapper;
     }
 
@@ -69,7 +69,7 @@ public class ProductsPagoController {
     }
 
     /**
-     * Validates shipping details and delegates transactional order creation to CheckoutService.
+     * Validates shipping details and delegates transactional order creation to {@link CheckoutService}.
      */
     @PostMapping("/pago")
     public String processPayment(@Valid @ModelAttribute("paymentForm") PaymentForm paymentForm,
@@ -124,29 +124,21 @@ public class ProductsPagoController {
             return "redirect:/producto?error=orden_no_encontrada";
         }
 
+        String requesterEmail = authentication != null ? authentication.getName() : null;
+        boolean isAdmin = authentication != null
+                && authentication.getAuthorities().stream()
+                        .anyMatch(authority -> "ADMIN".equals(authority.getAuthority()));
+
         Order order;
         try {
-            order = orderRepository.findByTransactionId(transactionId.trim());
-        } catch (RuntimeException e) {
+            order = orderService.getOrderForConfirmation(transactionId, requesterEmail, isAdmin);
+        } catch (DataAccessException e) {
             log.error("Error loading order for confirmation view", e);
             return "redirect:/producto?error=orden_no_encontrada";
         }
 
         if (order == null) {
             return "redirect:/producto?error=orden_no_encontrada";
-        }
-
-        boolean isOwner = authentication != null
-                && authentication.getName() != null
-                && order.getUser() != null
-                && order.getUser().getEmail() != null
-                && order.getUser().getEmail().equalsIgnoreCase(authentication.getName());
-        boolean isAdmin = authentication != null
-                && authentication.getAuthorities().stream()
-                        .anyMatch(authority -> "ADMIN".equals(authority.getAuthority()));
-
-        if (!isOwner && !isAdmin) {
-            throw new AccessDeniedException("No tiene permiso para ver esta orden");
         }
 
         BigDecimal subtotal = calculateSubtotal(order.getOrderItems());
@@ -176,12 +168,7 @@ public class ProductsPagoController {
         if (authentication == null || authentication.getName() == null) {
             return null;
         }
-        String email = authentication.getName().trim();
-        User user = userRepository.findByEmailIgnoreCase(email);
-        if (user == null) {
-            user = userRepository.findByEmail(email);
-        }
-        return user;
+        return userService.findByEmail(authentication.getName());
     }
 
     private List<CartItemRequest> extractCartItems(PaymentForm paymentForm, HttpSession session) {

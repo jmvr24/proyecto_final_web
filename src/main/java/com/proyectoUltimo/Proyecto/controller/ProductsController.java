@@ -1,26 +1,26 @@
 package com.proyectoUltimo.Proyecto.controller;
 
 import com.proyectoUltimo.Proyecto.dto.ProductDto;
+import com.proyectoUltimo.Proyecto.exception.ResourceInUseException;
+import com.proyectoUltimo.Proyecto.exception.ResourceNotFoundException;
 import com.proyectoUltimo.Proyecto.model.Product;
-import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
-import com.proyectoUltimo.Proyecto.service.ImageService;
-
+import com.proyectoUltimo.Proyecto.service.ProductService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -33,18 +33,18 @@ public class ProductsController {
 
     private static final Logger log = LoggerFactory.getLogger(ProductsController.class);
 
-    @Autowired
-    private ProductsRepository repo;
+    private final ProductService productService;
 
-    @Autowired
-    private ImageService imageService;
+    public ProductsController(ProductService productService) {
+        this.productService = productService;
+    }
 
     /**
      * Displays the list of catalog products in the admin panel.
      */
     @GetMapping
     public String showProductList(Model model) {
-        List<Product> products = repo.findAll(Sort.by(Sort.Direction.ASC, "id"));
+        List<Product> products = productService.findAllAscendingById();
         model.addAttribute("products", products);
         return "admin_producto";
     }
@@ -54,8 +54,7 @@ public class ProductsController {
      */
     @GetMapping("/CreateProduct")
     public String showCreatePage(Model model) {
-        ProductDto productDto = new ProductDto();
-        model.addAttribute("productDto", productDto);
+        model.addAttribute("productDto", new ProductDto());
         return "CreateProduct";
     }
 
@@ -67,32 +66,17 @@ public class ProductsController {
             BindingResult result,
             @RequestParam(value = "imagen", required = false) MultipartFile imagen,
             RedirectAttributes redirectAttributes) {
-
         if (result.hasErrors()) {
             return "CreateProduct";
         }
 
-        if (imagen != null && !imagen.isEmpty()) {
-            try {
-                String url = imageService.save(imagen);
-                productDto.setImageFile(url);
-            } catch (IllegalArgumentException ex) {
-                result.addError(new FieldError("productDto", "imageFile", ex.getMessage()));
-                return "CreateProduct";
-            }
+        try {
+            productService.createProduct(productDto, imagen);
+        } catch (IllegalArgumentException ex) {
+            result.addError(new FieldError("productDto", "imageFile", ex.getMessage()));
+            return "CreateProduct";
         }
 
-        Product product = new Product();
-        product.setName(productDto.getName());
-        product.setBrand(productDto.getBrand());
-        product.setCategory(productDto.getCategory());
-        product.setPrice(productDto.getPrice());
-        product.setDescription(productDto.getDescription());
-        product.setCreatedAt(LocalDateTime.now());
-        product.setImageFileName(productDto.getImageFile());
-        product.setQuantity(productDto.getQuantity());
-
-        repo.save(product);
         redirectAttributes.addFlashAttribute("success", "Producto creado correctamente.");
         return "redirect:/admin_producto";
     }
@@ -101,10 +85,12 @@ public class ProductsController {
      * Displays the edit form for an existing product.
      */
     @GetMapping("/EditProduct")
-    public String ShowEditPage(Model model, @RequestParam int id, RedirectAttributes redirectAttributes) {
-        Product product = repo.findById(id).orElse(null);
-        if (product == null) {
-            redirectAttributes.addFlashAttribute("error", "Producto no encontrado.");
+    public String showEditPage(Model model, @RequestParam int id, RedirectAttributes redirectAttributes) {
+        Product product;
+        try {
+            product = productService.getById(id);
+        } catch (ResourceNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
             return "redirect:/admin_producto";
         }
 
@@ -134,10 +120,11 @@ public class ProductsController {
             BindingResult result,
             @RequestParam(value = "imagen", required = false) MultipartFile imagen,
             RedirectAttributes redirectAttributes) {
-
-        Product product = repo.findById(id).orElse(null);
-        if (product == null) {
-            redirectAttributes.addFlashAttribute("error", "Producto no encontrado.");
+        Product product;
+        try {
+            product = productService.getById(id);
+        } catch (ResourceNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
             return "redirect:/admin_producto";
         }
 
@@ -147,50 +134,18 @@ public class ProductsController {
             return "EditProduct";
         }
 
-        String oldImageFileName = product.getImageFileName();
-        String newImageFileName = null;
-        if (imagen != null && !imagen.isEmpty()) {
-            try {
-                newImageFileName = imageService.save(imagen);
-            } catch (IllegalArgumentException ex) {
-                result.addError(new FieldError("productDto", "imageFile", ex.getMessage()));
-                return "EditProduct";
-            }
-        }
-
-        product.setName(productDto.getName());
-        product.setBrand(productDto.getBrand());
-        product.setCategory(productDto.getCategory());
-        product.setPrice(productDto.getPrice());
-        product.setDescription(productDto.getDescription());
-        product.setQuantity(productDto.getQuantity());
-        if (newImageFileName != null) {
-            product.setImageFileName(newImageFileName);
-        }
-
         try {
-            repo.save(product);
+            productService.updateProduct(id, productDto, imagen);
+        } catch (IllegalArgumentException ex) {
+            result.addError(new FieldError("productDto", "imageFile", ex.getMessage()));
+            return "EditProduct";
+        } catch (ResourceNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/admin_producto";
         } catch (RuntimeException ex) {
             log.error("Failed to update product id={}", id, ex);
-            if (newImageFileName != null) {
-                try {
-                    imageService.delete(newImageFileName);
-                } catch (RuntimeException cleanupEx) {
-                    log.warn("Failed to clean up uploaded image '{}' after update failure for product id={}: {}",
-                            newImageFileName, id, cleanupEx.getMessage());
-                }
-            }
             redirectAttributes.addFlashAttribute("error", "No se pudo actualizar el producto.");
             return "redirect:/admin_producto";
-        }
-
-        if (newImageFileName != null && oldImageFileName != null && !oldImageFileName.equals(newImageFileName)) {
-            try {
-                imageService.delete(oldImageFileName);
-            } catch (RuntimeException ex) {
-                log.warn("Product id={} updated, but failed to delete replaced image '{}': {}",
-                        id, oldImageFileName, ex.getMessage());
-            }
         }
 
         redirectAttributes.addFlashAttribute("success", "Producto actualizado correctamente.");
@@ -198,36 +153,17 @@ public class ProductsController {
     }
 
     /**
-     * Deletes a product from the database first, then removes its uploaded image file
-     * only after the database deletion commits/flushes cleanly.
+     * Deletes a product via {@link ProductService}, surfacing missing or referenced-record errors via flash messages.
      */
     @PostMapping("/ProductDelete")
     public String deleteProduct(@RequestParam int id, RedirectAttributes redirectAttributes) {
-        Product product = repo.findById(id).orElse(null);
-        if (product == null) {
-            redirectAttributes.addFlashAttribute("error", "Producto no encontrado.");
-            return "redirect:/admin_producto";
-        }
-
-        String imageFileName = product.getImageFileName();
         try {
-            repo.delete(product);
-            repo.flush();
-        } catch (DataIntegrityViolationException ex) {
-            log.warn("Cannot delete product id={} due to existing order references: {}", id, ex.getMessage());
-            redirectAttributes.addFlashAttribute("error",
-                    "No se puede eliminar el producto porque está asociado a pedidos existentes.");
-            return "redirect:/admin_producto";
+            productService.deleteProduct(id);
+            redirectAttributes.addFlashAttribute("success", "Producto eliminado correctamente.");
+        } catch (ResourceNotFoundException | ResourceInUseException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
         }
 
-        try {
-            imageService.delete(imageFileName);
-        } catch (RuntimeException ex) {
-            log.warn("Product id={} deleted from database, but failed to delete image '{}': {}",
-                    id, imageFileName, ex.getMessage());
-        }
-
-        redirectAttributes.addFlashAttribute("success", "Producto eliminado correctamente.");
         return "redirect:/admin_producto";
     }
 }

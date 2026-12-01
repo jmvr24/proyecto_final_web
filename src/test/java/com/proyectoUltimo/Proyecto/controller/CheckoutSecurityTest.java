@@ -11,10 +11,11 @@ import com.proyectoUltimo.Proyecto.model.User;
 import com.proyectoUltimo.Proyecto.repository.AddressRepository;
 import com.proyectoUltimo.Proyecto.repository.OrderRepository;
 import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
-import com.proyectoUltimo.Proyecto.repository.UserRepository;
 import com.proyectoUltimo.Proyecto.service.CheckoutServiceImpl;
-import com.proyectoUltimo.Proyecto.service.CustomSuccesHandler;
+import com.proyectoUltimo.Proyecto.service.CustomSuccessHandler;
 import com.proyectoUltimo.Proyecto.service.CustomUserDetail;
+import com.proyectoUltimo.Proyecto.service.OrderServiceImpl;
+import com.proyectoUltimo.Proyecto.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,14 +50,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(ProductsPagoController.class)
-@Import({ SecurityConfig.class, CustomSuccesHandler.class, CheckoutServiceImpl.class })
+@Import({
+        SecurityConfig.class,
+        CustomSuccessHandler.class,
+        CheckoutServiceImpl.class,
+        OrderServiceImpl.class
+})
 class CheckoutSecurityTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
-    private UserRepository userRepository;
+    private UserService userService;
 
     @MockitoBean
     private ProductsRepository productsRepository;
@@ -124,7 +130,7 @@ class CheckoutSecurityTest {
     @Test
     void paymentPageExcludesRawCardFieldsAndIncludesCsrfAndSandboxMethods() throws Exception {
         User owner = ownerUser();
-        when(userRepository.findByEmailIgnoreCase("cliente@test.com")).thenReturn(owner);
+        when(userService.findByEmail("cliente@test.com")).thenReturn(owner);
 
         mockMvc.perform(get("/pago").with(user(new CustomUserDetail(owner))))
                 .andExpect(status().isOk())
@@ -141,7 +147,7 @@ class CheckoutSecurityTest {
     void checkoutRejectsNegativeAndZeroQuantitiesWithoutPersisting() throws Exception {
         User owner = ownerUser();
         CustomUserDetail principal = new CustomUserDetail(owner);
-        when(userRepository.findByEmailIgnoreCase("cliente@test.com")).thenReturn(owner);
+        when(userService.findByEmail("cliente@test.com")).thenReturn(owner);
 
         mockMvc.perform(post("/pago")
                         .with(user(principal))
@@ -182,7 +188,7 @@ class CheckoutSecurityTest {
         Product productOne = sampleProduct(1, "Mojarra Frita", "25000.00", 3);
         Product productTwo = sampleProduct(2, "Limonada Natural", "8000.00", 10);
 
-        when(userRepository.findByEmailIgnoreCase("cliente@test.com")).thenReturn(owner);
+        when(userService.findByEmail("cliente@test.com")).thenReturn(owner);
         when(productsRepository.findById(1)).thenReturn(Optional.of(productOne));
         when(productsRepository.findById(2)).thenReturn(Optional.of(productTwo));
 
@@ -212,7 +218,7 @@ class CheckoutSecurityTest {
     void checkoutRejectsEmptyAndMalformedCartWithoutPersisting() throws Exception {
         User owner = ownerUser();
         CustomUserDetail principal = new CustomUserDetail(owner);
-        when(userRepository.findByEmailIgnoreCase("cliente@test.com")).thenReturn(owner);
+        when(userService.findByEmail("cliente@test.com")).thenReturn(owner);
 
         mockMvc.perform(post("/pago")
                         .with(user(principal))
@@ -250,7 +256,7 @@ class CheckoutSecurityTest {
     @Test
     void checkoutRejectsBlankShippingFieldsAndDisallowedPaymentMethod() throws Exception {
         User owner = ownerUser();
-        when(userRepository.findByEmailIgnoreCase("cliente@test.com")).thenReturn(owner);
+        when(userService.findByEmail("cliente@test.com")).thenReturn(owner);
 
         mockMvc.perform(post("/pago")
                         .with(user(new CustomUserDetail(owner)))
@@ -278,7 +284,7 @@ class CheckoutSecurityTest {
         User owner = ownerUser();
         Product product = sampleProduct(1, "Mojarra Frita", "32000.00", 5);
 
-        when(userRepository.findByEmailIgnoreCase("cliente@test.com")).thenReturn(owner);
+        when(userService.findByEmail("cliente@test.com")).thenReturn(owner);
         when(productsRepository.findById(1)).thenReturn(Optional.of(product));
         when(productsRepository.decrementStockIfAvailable(1, 2)).thenReturn(1);
         when(addressRepository.save(any(Address.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -322,7 +328,7 @@ class CheckoutSecurityTest {
         User owner = ownerUser();
         Product product = sampleProduct(1, "Mojarra Frita", "20000.00", 4);
 
-        when(userRepository.findByEmailIgnoreCase("cliente@test.com")).thenReturn(owner);
+        when(userService.findByEmail("cliente@test.com")).thenReturn(owner);
         when(productsRepository.findById(1)).thenReturn(Optional.of(product));
         when(productsRepository.decrementStockIfAvailable(1, 1)).thenReturn(1);
         when(addressRepository.save(any(Address.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -354,7 +360,7 @@ class CheckoutSecurityTest {
         User admin = adminUser();
         Order order = sampleOrder("tx-owner-123", owner);
 
-        when(orderRepository.findByTransactionId("tx-owner-123")).thenReturn(order);
+        when(orderRepository.findWithDetailsByTransactionId("tx-owner-123")).thenReturn(Optional.of(order));
 
         mockMvc.perform(get("/confirmacion")
                         .param("transactionId", "tx-owner-123")
@@ -382,7 +388,7 @@ class CheckoutSecurityTest {
     @Test
     void confirmationRedirectsWithoutLeakingErrorsWhenOrderIsMissing() throws Exception {
         User owner = ownerUser();
-        when(orderRepository.findByTransactionId("tx-missing")).thenReturn(null);
+        when(orderRepository.findWithDetailsByTransactionId("tx-missing")).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/confirmacion")
                         .param("transactionId", "tx-missing")

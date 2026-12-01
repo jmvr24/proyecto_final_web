@@ -11,11 +11,11 @@ import org.springframework.stereotype.Service;
  * Loads application users by email (case-insensitive) for Spring Security authentication.
  */
 @Service
-public class CustomeUserDetailService implements UserDetailsService {
+public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
 
-    public CustomeUserDetailService(UserRepository userRepository) {
+    public CustomUserDetailsService(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 

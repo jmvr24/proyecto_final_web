@@ -1,21 +1,20 @@
 package com.proyectoUltimo.Proyecto.controller;
 
 import com.proyectoUltimo.Proyecto.configuration.SecurityConfig;
+import com.proyectoUltimo.Proyecto.dto.ProductDto;
+import com.proyectoUltimo.Proyecto.dto.ProductResponseDto;
+import com.proyectoUltimo.Proyecto.exception.ResourceInUseException;
+import com.proyectoUltimo.Proyecto.exception.ResourceNotFoundException;
 import com.proyectoUltimo.Proyecto.model.Product;
 import com.proyectoUltimo.Proyecto.model.Role;
 import com.proyectoUltimo.Proyecto.model.User;
-import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
-import com.proyectoUltimo.Proyecto.service.CustomSuccesHandler;
+import com.proyectoUltimo.Proyecto.service.CustomSuccessHandler;
 import com.proyectoUltimo.Proyecto.service.CustomUserDetail;
-import com.proyectoUltimo.Proyecto.service.ImageService;
+import com.proyectoUltimo.Proyecto.service.ProductService;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.mockito.InOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.Sort;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -24,33 +23,38 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(controllers = { ProductsController.class, ProductsApiController.class })
-@Import({ SecurityConfig.class, CustomSuccesHandler.class })
+@Import({ SecurityConfig.class, CustomSuccessHandler.class, ApiExceptionHandler.class })
 class ProductsControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
-    private ProductsRepository productsRepository;
-
-    @MockitoBean
-    private ImageService imageService;
+    private ProductService productService;
 
     @MockitoBean
     private UserDetailsService userDetailsService;
@@ -77,7 +81,7 @@ class ProductsControllerTest {
     void updateProductWithValidationErrorsReturnsEditProductViewWithFieldErrors() throws Exception {
         LocalDateTime createdAt = LocalDateTime.of(2025, 1, 10, 12, 30);
         Product existing = sampleProduct(1, createdAt, "/uploads/existing.png", 5);
-        when(productsRepository.findById(1)).thenReturn(Optional.of(existing));
+        when(productService.getById(1)).thenReturn(existing);
 
         MockMultipartFile emptyImage = new MockMultipartFile(
                 "imagen", "", "application/octet-stream", new byte[0]);
@@ -98,55 +102,15 @@ class ProductsControllerTest {
                 .andExpect(model().attributeExists("product"))
                 .andExpect(model().attributeHasFieldErrors("productDto", "name", "price", "description"));
 
-        verify(productsRepository, never()).save(any());
-        verify(imageService, never()).save(any());
-        verify(imageService, never()).delete(any());
+        verify(productService, never()).updateProduct(eq(1), any(ProductDto.class), any());
     }
 
     @Test
-    void updateProductWithoutNewImagePreservesCreatedAtAndExistingImage() throws Exception {
-        LocalDateTime originalCreatedAt = LocalDateTime.of(2025, 1, 10, 12, 30);
-        Product existing = sampleProduct(1, originalCreatedAt, "/uploads/existing.png", 5);
-        when(productsRepository.findById(1)).thenReturn(Optional.of(existing));
-
-        MockMultipartFile emptyImage = new MockMultipartFile(
-                "imagen", "", "application/octet-stream", new byte[0]);
-
-        mockMvc.perform(multipart("/admin_producto/EditProduct")
-                        .file(emptyImage)
-                        .param("productId", "1")
-                        .param("name", "Bandeja Especial")
-                        .param("brand", "Avenida Rivera")
-                        .param("category", "Carnes")
-                        .param("price", "28500.50")
-                        .param("description", "Plato típico colombiano renovado y abundante")
-                        .param("quantity", "8")
-                        .with(user(adminUser()))
-                        .with(csrf()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin_producto"))
-                .andExpect(flash().attributeExists("success"));
-
-        ArgumentCaptor<Product> captor = ArgumentCaptor.forClass(Product.class);
-        verify(productsRepository).save(captor.capture());
-
-        Product saved = captor.getValue();
-        assertThat(saved.getName()).isEqualTo("Bandeja Especial");
-        assertThat(saved.getPrice()).isEqualByComparingTo("28500.50");
-        assertThat(saved.getQuantity()).isEqualTo(8);
-        assertThat(saved.getCreatedAt()).isEqualTo(originalCreatedAt);
-        assertThat(saved.getImageFileName()).isEqualTo("/uploads/existing.png");
-
-        verify(imageService, never()).save(any());
-        verify(imageService, never()).delete(any());
-    }
-
-    @Test
-    void updateProductWithNewImageSavesUpdatedProductThenDeletesReplacedImage() throws Exception {
+    void updateProductWithValidPayloadDelegatesToServiceAndRedirects() throws Exception {
         LocalDateTime originalCreatedAt = LocalDateTime.of(2025, 2, 14, 18, 0);
         Product existing = sampleProduct(2, originalCreatedAt, "/uploads/old-image.png", 10);
-        when(productsRepository.findById(2)).thenReturn(Optional.of(existing));
-        when(imageService.save(any())).thenReturn("/uploads/new-image.png");
+        when(productService.getById(2)).thenReturn(existing);
+        when(productService.updateProduct(eq(2), any(ProductDto.class), any())).thenReturn(existing);
 
         MockMultipartFile newImage = new MockMultipartFile(
                 "imagen", "new.png", "image/png", new byte[] { 1, 2, 3, 4 });
@@ -166,19 +130,42 @@ class ProductsControllerTest {
                 .andExpect(redirectedUrl("/admin_producto"))
                 .andExpect(flash().attributeExists("success"));
 
-        InOrder inOrder = inOrder(productsRepository, imageService);
-        inOrder.verify(productsRepository).save(existing);
-        inOrder.verify(imageService).delete("/uploads/old-image.png");
-
-        assertThat(existing.getImageFileName()).isEqualTo("/uploads/new-image.png");
-        assertThat(existing.getCreatedAt()).isEqualTo(originalCreatedAt);
+        verify(productService).updateProduct(eq(2), any(ProductDto.class), any());
     }
 
     @Test
-    void deleteProductOnDataIntegrityViolationSetsFlashErrorAndNeverDeletesImage() throws Exception {
-        Product product = sampleProduct(5, LocalDateTime.of(2025, 3, 1, 9, 0), "/uploads/referenced.png", 3);
-        when(productsRepository.findById(5)).thenReturn(Optional.of(product));
-        doThrow(new DataIntegrityViolationException("FK order_items")).when(productsRepository).flush();
+    void updateProductWithInvalidImageReturnsEditProductViewWithImageFieldError() throws Exception {
+        Product existing = sampleProduct(3, LocalDateTime.of(2025, 2, 14, 18, 0), "/uploads/old.png", 4);
+        when(productService.getById(3)).thenReturn(existing);
+        when(productService.updateProduct(eq(3), any(ProductDto.class), any()))
+                .thenThrow(new IllegalArgumentException("Formato de imagen no permitido."));
+
+        MockMultipartFile invalidImage = new MockMultipartFile(
+                "imagen", "evil.svg", "image/svg+xml", "<svg></svg>".getBytes());
+
+        mockMvc.perform(multipart("/admin_producto/EditProduct")
+                        .file(invalidImage)
+                        .param("productId", "3")
+                        .param("name", "Cazuela de Mariscos")
+                        .param("brand", "Avenida Rivera")
+                        .param("category", "Cazuelas")
+                        .param("price", "32000.00")
+                        .param("description", "Cazuela artesanal con mariscos frescos")
+                        .param("quantity", "12")
+                        .with(user(adminUser()))
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("EditProduct"))
+                .andExpect(model().attributeHasFieldErrors("productDto", "imageFile"));
+    }
+
+    @Test
+    void deleteProductHandlesResourceInUseNotFoundAndSuccess() throws Exception {
+        doThrow(new ResourceInUseException(
+                "No se puede eliminar el producto porque está asociado a pedidos existentes."))
+                .when(productService).deleteProduct(5);
+        doThrow(new ResourceNotFoundException("Producto no encontrado."))
+                .when(productService).deleteProduct(404);
 
         mockMvc.perform(post("/admin_producto/ProductDelete")
                         .param("id", "5")
@@ -189,15 +176,13 @@ class ProductsControllerTest {
                 .andExpect(flash().attribute("error",
                         "No se puede eliminar el producto porque está asociado a pedidos existentes."));
 
-        verify(productsRepository).delete(product);
-        verify(productsRepository).flush();
-        verify(imageService, never()).delete(any());
-    }
-
-    @Test
-    void deleteProductDeletesImageOnlyAfterDatabaseFlushSucceeds() throws Exception {
-        Product product = sampleProduct(6, LocalDateTime.of(2025, 3, 2, 9, 0), "/uploads/deletable.png", 3);
-        when(productsRepository.findById(6)).thenReturn(Optional.of(product));
+        mockMvc.perform(post("/admin_producto/ProductDelete")
+                        .param("id", "404")
+                        .with(user(adminUser()))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin_producto"))
+                .andExpect(flash().attribute("error", "Producto no encontrado."));
 
         mockMvc.perform(post("/admin_producto/ProductDelete")
                         .param("id", "6")
@@ -207,17 +192,23 @@ class ProductsControllerTest {
                 .andExpect(redirectedUrl("/admin_producto"))
                 .andExpect(flash().attributeExists("success"));
 
-        InOrder inOrder = inOrder(productsRepository, imageService);
-        inOrder.verify(productsRepository).delete(product);
-        inOrder.verify(productsRepository).flush();
-        inOrder.verify(imageService).delete("/uploads/deletable.png");
+        verify(productService).deleteProduct(6);
     }
 
     @Test
-    void apiDeleteProductReturnsConflictAndNeverDeletesImageOnDataIntegrityViolation() throws Exception {
+    void apiGetAndDeleteProductReturnExpectedStatusesAndPayloads() throws Exception {
         Product product = sampleProduct(7, LocalDateTime.of(2025, 3, 3, 9, 0), "/uploads/api-ref.png", 2);
-        when(productsRepository.findById(7)).thenReturn(Optional.of(product));
-        doThrow(new DataIntegrityViolationException("FK order_items")).when(productsRepository).flush();
+        when(productService.findAllResponsesDescendingById()).thenReturn(List.of(ProductResponseDto.from(product)));
+        doThrow(new ResourceInUseException(
+                "No se puede eliminar el producto porque está asociado a pedidos existentes."))
+                .when(productService).deleteProduct(7);
+        doThrow(new ResourceNotFoundException("Producto no encontrado."))
+                .when(productService).deleteProduct(999);
+
+        mockMvc.perform(get("/api/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(7))
+                .andExpect(jsonPath("$[0].name").value("Bandeja Paisa"));
 
         mockMvc.perform(delete("/api/products/7")
                         .with(user(adminUser()))
@@ -226,13 +217,24 @@ class ProductsControllerTest {
                 .andExpect(jsonPath("$.error").value(
                         "No se puede eliminar el producto porque está asociado a pedidos existentes."));
 
-        verify(imageService, never()).delete(any());
+        mockMvc.perform(delete("/api/products/999")
+                        .with(user(adminUser()))
+                        .with(csrf()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("Producto no encontrado."));
+
+        mockMvc.perform(delete("/api/products/8")
+                        .with(user(adminUser()))
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
+
+        verify(productService).deleteProduct(8);
     }
 
     @Test
     void adminProductListRendersSafelyWithZeroStockAndNullCreatedAt() throws Exception {
         Product zeroStockProduct = sampleProduct(10, null, "/images/sample.png", 0);
-        when(productsRepository.findAll(any(Sort.class))).thenReturn(List.of(zeroStockProduct));
+        when(productService.findAllAscendingById()).thenReturn(List.of(zeroStockProduct));
 
         mockMvc.perform(get("/admin_producto").with(user(adminUser())))
                 .andExpect(status().isOk())

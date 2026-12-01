@@ -1,39 +1,32 @@
 package com.proyectoUltimo.Proyecto.controller;
 
 import com.proyectoUltimo.Proyecto.dto.RegisterRequestDto;
+import com.proyectoUltimo.Proyecto.service.CustomUserDetail;
 import com.proyectoUltimo.Proyecto.service.UserService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
-
-import java.security.Principal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
 
 /**
- * Controlador encargado de manejar las peticiones relacionadas con los usuarios,
- * como el registro, login y acceso a las páginas del usuario y del administrador.
+ * Controller handling user registration, login, and role-specific dashboard views.
  */
 @Controller
 public class UserController {
 
-    // Inyección de dependencia del servicio que proporciona detalles del usuario
-    @Autowired
-    private UserDetailsService userDetailsService;
+    private final UserService userService;
 
-    // Inyección de dependencia del servicio personalizado de usuarios
-    @Autowired
-    private UserService userService;
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
 
     /**
-     * Muestra la página de registro.
-     *
-     * @param userDto Objeto que representa los datos del usuario que se está registrando.
-     * @return Nombre de la vista HTML del formulario de registro.
+     * Renders the public user registration form.
      */
     @GetMapping("/registration")
     public String getRegistrationPage(@ModelAttribute("user") RegisterRequestDto registerRequestDto) {
@@ -66,9 +59,7 @@ public class UserController {
     }
 
     /**
-     * Muestra la página de inicio de sesión (login).
-     *
-     * @return Nombre de la vista del login.
+     * Renders the login page.
      */
     @GetMapping("/login")
     public String login() {
@@ -76,42 +67,31 @@ public class UserController {
     }
 
     /**
-     * Muestra la página para usuarios autenticados con rol USER.
-     *
-     * @param model Objeto para pasar datos a la vista.
-     * @param principal Objeto que contiene información del usuario autenticado.
-     * @return Vista "user.html" con los datos del usuario.
+     * Renders the profile page for authenticated {@code USER} accounts without extra DB queries
+     * when the security principal is already a {@link CustomUserDetail}.
      */
     @GetMapping("/user")
     @PreAuthorize("hasAuthority('USER')")
-    public String userPage(Model model, Principal principal) {
-        // Obtiene el nombre del usuario autenticado desde el principal
-        UserDetails userDetails = userDetailsService.loadUserByUsername(principal.getName());
-
-        // Agrega el objeto user al modelo para mostrarlo en la vista
-        model.addAttribute("user", userDetails);
-
-        // Devuelve la vista user.html
+    public String userPage(Model model, Authentication authentication) {
+        model.addAttribute("user", resolveAuthenticatedProfile(authentication));
         return "user";
     }
 
     /**
-     * Muestra la página para usuarios con rol ADMIN.
-     *
-     * @param model Objeto para pasar datos a la vista.
-     * @param principal Objeto con información del usuario autenticado.
-     * @return Vista "admin.html" con los datos del usuario.
+     * Renders the dashboard for authenticated {@code ADMIN} accounts without extra DB queries
+     * when the security principal is already a {@link CustomUserDetail}.
      */
     @GetMapping("/admin")
     @PreAuthorize("hasAuthority('ADMIN')")
-    public String adminPage(Model model, Principal principal) {
-        // Obtiene los detalles del usuario usando su nombre de usuario
-        UserDetails userDetails = userDetailsService.loadUserByUsername(principal.getName());
-
-        // Agrega el usuario autenticado al modelo
-        model.addAttribute("user", userDetails);
-
-        // Devuelve la vista admin.html
+    public String adminPage(Model model, Authentication authentication) {
+        model.addAttribute("user", resolveAuthenticatedProfile(authentication));
         return "admin";
+    }
+
+    private Object resolveAuthenticatedProfile(Authentication authentication) {
+        if (authentication != null && authentication.getPrincipal() instanceof CustomUserDetail customUser) {
+            return customUser;
+        }
+        return userService.findRequiredByEmail(authentication != null ? authentication.getName() : null);
     }
 }

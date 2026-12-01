@@ -1,12 +1,11 @@
 package com.proyectoUltimo.Proyecto.controller;
 
+import com.proyectoUltimo.Proyecto.exception.ResourceInUseException;
+import com.proyectoUltimo.Proyecto.exception.ResourceNotFoundException;
 import com.proyectoUltimo.Proyecto.model.Order;
-import com.proyectoUltimo.Proyecto.repository.OrderRepository;
+import com.proyectoUltimo.Proyecto.service.OrderService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -22,19 +21,22 @@ import java.util.List;
  */
 @Controller
 @PreAuthorize("hasAuthority('ADMIN')")
-public class AdminPedidos {
+public class AdminPedidosController {
 
-    private static final Logger log = LoggerFactory.getLogger(AdminPedidos.class);
+    private static final Logger log = LoggerFactory.getLogger(AdminPedidosController.class);
 
-    @Autowired
-    private OrderRepository orderRepository;
+    private final OrderService orderService;
+
+    public AdminPedidosController(OrderService orderService) {
+        this.orderService = orderService;
+    }
 
     /**
      * Lists all persisted orders in the admin view.
      */
     @GetMapping("/admin_pedidos")
-    public String Pedidos(Model model) {
-        List<Order> orders = orderRepository.findAll();
+    public String listarPedidos(Model model) {
+        List<Order> orders = orderService.listAllOrders();
         model.addAttribute("orders", orders);
         return "admin_pedidos";
     }
@@ -45,16 +47,11 @@ public class AdminPedidos {
     @PostMapping("/admin_pedidos/eliminar/{id}")
     public String eliminarPedido(@PathVariable("id") Integer id, RedirectAttributes redirectAttributes) {
         try {
-            orderRepository.deleteById(id);
-            orderRepository.flush();
+            orderService.deleteOrder(id);
             redirectAttributes.addFlashAttribute("success", "Pedido eliminado correctamente.");
-        } catch (EmptyResultDataAccessException ex) {
-            log.warn("Attempted to delete non-existent order id={}: {}", id, ex.getMessage());
-            redirectAttributes.addFlashAttribute("error", "Pedido no encontrado.");
-        } catch (DataIntegrityViolationException ex) {
-            log.warn("Cannot delete order id={} due to existing references: {}", id, ex.getMessage());
-            redirectAttributes.addFlashAttribute("error",
-                    "No se puede eliminar el pedido porque tiene registros asociados.");
+        } catch (ResourceNotFoundException | ResourceInUseException ex) {
+            log.warn("Could not delete order id={}: {}", id, ex.getMessage());
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
         }
 
         return "redirect:/admin_pedidos";

@@ -1,4 +1,4 @@
-﻿package com.proyectoUltimo.Proyecto.controller;
+package com.proyectoUltimo.Proyecto.controller;
 
 import com.proyectoUltimo.Proyecto.configuration.SecurityConfig;
 import com.proyectoUltimo.Proyecto.model.Address;
@@ -8,20 +8,17 @@ import com.proyectoUltimo.Proyecto.model.OrderStatus;
 import com.proyectoUltimo.Proyecto.model.Product;
 import com.proyectoUltimo.Proyecto.model.Role;
 import com.proyectoUltimo.Proyecto.model.User;
-import com.proyectoUltimo.Proyecto.repository.OrderRepository;
-import com.proyectoUltimo.Proyecto.repository.ProductsRepository;
-import com.proyectoUltimo.Proyecto.repository.UserRepository;
 import com.proyectoUltimo.Proyecto.service.CheckoutService;
-import com.proyectoUltimo.Proyecto.service.CustomSuccesHandler;
+import com.proyectoUltimo.Proyecto.service.CustomSuccessHandler;
 import com.proyectoUltimo.Proyecto.service.CustomUserDetail;
+import com.proyectoUltimo.Proyecto.service.OrderService;
+import com.proyectoUltimo.Proyecto.service.ProductService;
 import com.proyectoUltimo.Proyecto.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.Sort;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -31,7 +28,6 @@ import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -42,26 +38,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         HomeController.class,
         PublicProductsController.class,
         UserController.class,
-        AdminPedidos.class,
+        AdminPedidosController.class,
         ProductsPagoController.class
 })
-@Import({ SecurityConfig.class, CustomSuccesHandler.class })
+@Import({ SecurityConfig.class, CustomSuccessHandler.class })
 class StorefrontTemplateRenderingTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
-    private ProductsRepository productsRepository;
+    private ProductService productService;
 
     @MockitoBean
-    private OrderRepository orderRepository;
-
-    @MockitoBean
-    private UserRepository userRepository;
-
-    @MockitoBean
-    private UserDetailsService userDetailsService;
+    private OrderService orderService;
 
     @MockitoBean
     private UserService userService;
@@ -89,14 +79,16 @@ class StorefrontTemplateRenderingTest {
         outOfStock.setImageFileName("/uploads/cazuela.png");
         outOfStock.setQuantity(0);
 
-        when(productsRepository.findAll(any(Sort.class))).thenReturn(List.of(pollosInStock, outOfStock));
+        when(productService.findAllDescendingById()).thenReturn(List.of(pollosInStock, outOfStock));
 
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Ver precios en el menú")))
                 .andExpect(content().string(not(containsString("$$$$$"))))
                 .andExpect(content().string(containsString("KM 4 en Vía Rivera Bajo Pedregal")))
-                .andExpect(content().string(containsString("Síguenos en Redes")));
+                .andExpect(content().string(containsString("Síguenos en Redes")))
+                .andExpect(content().string(containsString("id=\"main-content\"")))
+                .andExpect(content().string(containsString("title=\"Mapa de ubicación")));
 
         mockMvc.perform(get("/producto"))
                 .andExpect(status().isOk())
@@ -104,9 +96,13 @@ class StorefrontTemplateRenderingTest {
                 .andExpect(content().string(containsString("Debe de iniciar sesión para poder realizar un")))
                 .andExpect(content().string(containsString("<h2 class=\"accordion-header\">")))
                 .andExpect(content().string(containsString("data-image=\"/images/pollo.jpg\"")))
+                .andExpect(content().string(containsString("data-price=\"38000.00\"")))
+                .andExpect(content().string(containsString("$38.000")))
                 .andExpect(content().string(not(containsString("/images//images/"))))
                 .andExpect(content().string(containsString("Agotado")))
-                .andExpect(content().string(containsString("id=\"envio-carrito\">$0</span>")));
+                .andExpect(content().string(containsString("id=\"envio-carrito\">$0</span>")))
+                .andExpect(content().string(containsString("av-toast-container")))
+                .andExpect(content().string(not(containsString("fas fa-"))));
 
         mockMvc.perform(get("/sobreNosotros"))
                 .andExpect(status().isOk())
@@ -114,7 +110,8 @@ class StorefrontTemplateRenderingTest {
 
         mockMvc.perform(get("/ubicacion"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("KM 4 en Vía Rivera Bajo")));
+                .andExpect(content().string(containsString("KM 4 en Vía Rivera Bajo")))
+                .andExpect(content().string(containsString("title=\"Mapa de ubicación")));
     }
 
     @Test
@@ -173,8 +170,8 @@ class StorefrontTemplateRenderingTest {
         item.setPrice(new BigDecimal("25000.00"));
         order.setOrderItems(List.of(item));
 
-        when(orderRepository.findAll()).thenReturn(List.of(order));
-        when(orderRepository.findByTransactionId("tx-render-77")).thenReturn(order);
+        when(orderService.listAllOrders()).thenReturn(List.of(order));
+        when(orderService.getOrderForConfirmation("tx-render-77", "cliente@test.com", false)).thenReturn(order);
 
         mockMvc.perform(get("/admin_pedidos")
                         .with(user(new CustomUserDetail(admin)))
@@ -184,7 +181,9 @@ class StorefrontTemplateRenderingTest {
                 .andExpect(content().string(not(containsString("Logo de Nancy"))))
                 .andExpect(content().string(containsString("PENDIENTE_ENTREGA")))
                 .andExpect(content().string(containsString("30/11/2026 14:35")))
-                .andExpect(content().string(containsString("Alerta de prueba")));
+                .andExpect(content().string(containsString("Alerta de prueba")))
+                .andExpect(content().string(containsString("table-responsive")))
+                .andExpect(content().string(containsString("data-confirm=")));
 
         mockMvc.perform(get("/confirmacion")
                         .param("transactionId", "tx-render-77")

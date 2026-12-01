@@ -1,61 +1,50 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mi Cuenta</title>
-<link rel="icon" href="/images/logo_avenida-rivera.ico">
-<!-- Bootstrap -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-
-<!-- mis css-->
-<link rel="stylesheet" th:href="@{/css/user.css}">
-</head>
-
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Mi Cuenta — Restaurante Avenida Rivera', '/css/user.css')}"></head>
 <body>
-	<header
-		class="bg-dark d-flex justify-content-between align-items-center px-4 py-2">
-		<div class="d-flex align-items-center">
-			<img src="/images/logo_avenida-rivera.ico"
-				alt="Logo del Restaurante Avenida Rivera" width="50" height="50"
-				class="me-3">
-			<h1 class="text-white fs-4">Restaurante Avenida Rivera</h1>
-		</div>
-	</header>
 
-	<nav class="navbar navbar-expand-lg navbar-light bg-light">
-		<div class="container-fluid justify-content-center">
-			<ul class="navbar-nav">
-				<li class="nav-item"><a class="nav-link text-black" href="/">Inicio</a></li>
-				<li class="nav-item"><a class="nav-link text-black"
-					href="/producto">Productos</a></li>
-				<li class="nav-item"><a class="nav-link text-black"
-					href="/sobreNosotros">Sobre Nosotros</a></li>
-				<li class="nav-item"><a class="nav-link text-black"
-					href="/ubicacion">Ubicación</a></li>
-			</ul>
-		</div>
-	</nav>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
+<div th:replace="~{fragments/layout :: publicHeader('', false)}"></div>
 
-	<div class="container-fluid main-content">
-		<div class="row h-100">
+<main id="main-content" class="container py-5">
+    <div class="av-profile-wrapper mx-auto">
+        <header class="mb-4">
+            <h1 class="h2 mb-1">Mi Cuenta</h1>
+            <p class="text-body-secondary mb-0">Consulta tu información de perfil y accede rápidamente al menú.</p>
+        </header>
 
-			<div
-				class="col-md-4 p-4 d-flex justify-content-center align-items-start">
-				<div class="card profile-card w-100 p-4">
-					<p class="mb-4">
-						Bienvenido(a) <span th:text="${user.fullname}"></span>
-					</p>
-					<p class="mb-4">
-						Correo electrónico: <span th:text="${user.email}"></span>
-					</p>
-				</div>
-			</div>
-		</div>
-	</div>
+        <section class="card profile-card p-4" aria-labelledby="perfil-heading">
+            <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+                <span class="av-profile-avatar" aria-hidden="true">
+                    <i class="bi bi-person-fill"></i>
+                </span>
+                <div>
+                    <h2 id="perfil-heading" class="h4 mb-1">
+                        Bienvenido(a) <span th:text="${user != null ? user.fullname : ''}"></span>
+                    </h2>
+                    <p class="text-body-secondary mb-0">
+                        Correo electrónico: <strong th:text="${user != null ? user.email : ''}"></strong>
+                    </p>
+                </div>
+            </div>
 
-	<footer>2025 © Restaurante Avenida Rivera</footer>
+            <div class="d-flex flex-wrap gap-2">
+                <a th:href="@{/producto}" class="btn btn-success d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-bag" aria-hidden="true"></i>
+                    <span>Explorar el Menú</span>
+                </a>
+                <form th:action="@{/logout}" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-outline-danger d-inline-flex align-items-center gap-2">
+                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                        <span>Cerrar sesión</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
+</main>
 
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

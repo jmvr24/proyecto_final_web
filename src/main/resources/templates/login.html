@@ -1,58 +1,78 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Inicio de Sesión</title>
-<link rel="icon" href="/images/logo_avenida-rivera.ico">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" th:href="@{/css/login.css}">
-</head>
-<body>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Inicio de Sesión — Restaurante Avenida Rivera', '/css/auth.css')}"></head>
+<body class="av-auth-page">
 
-	<div class="header">
-		<img src="/images/logo_avenida-rivera.ico"
-			alt="Logo del Restaurante Avenida Rivera Campestre">
-		<h3 class="mb-0">Restaurante Avenida Rivera Campestre</h3>
-	</div>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
 
-	<div class="form-container">
-		<div class="form-box">
-			<h4 class="text-center mb-4">Inicie Sesión</h4>
+<header class="av-header px-3 px-md-4 py-2">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <a th:href="@{/}" class="av-brand">
+            <img th:src="@{/images/logo_avenida-rivera.ico}"
+                 alt="Logo del Restaurante Avenida Rivera Campestre"
+                 width="44" height="44">
+            <span class="av-brand-title">Restaurante Avenida Rivera</span>
+        </a>
+        <a th:href="@{/}" class="btn btn-outline-light btn-sm">Volver al Inicio</a>
+    </div>
+</header>
 
-			<!-- Mensajes de error/logout -->
-			<div class="container">
-				<div class="message alert alert-success text-center"
-					th:if="${param.registered}">Registro exitoso. Ahora puedes iniciar sesión.</div>
-				<div class="message alert alert-danger text-center"
-					th:if="${param.error}">¡Usuario o Contraseña Inválidos!</div>
-				<div class="message alert alert-info text-center"
-					th:if="${param.logout}">¡Sesión Cerrada Correctamente!</div>
-			</div>
+<main id="main-content" class="av-auth-main">
+    <section class="av-auth-card" aria-labelledby="login-heading">
+        <h1 id="login-heading" class="av-auth-title text-center">Inicie Sesión</h1>
+        <p class="av-auth-subtitle text-center">
+            Ingresa tus credenciales para continuar con tu pedido.
+        </p>
 
-			<form th:action="@{/login}" method="POST">
-				<div class="mb-3">
-					<input type="email" class="form-control" id="username"
-						name="username" placeholder="Correo Electrónico" required>
-				</div>
-				<div class="mb-4">
-					<input type="password" class="form-control" id="password"
-						name="password" placeholder="Contraseña" required>
-				</div>
-				<div class="d-grid mb-3">
-					<button type="submit" class="btn btn-dark">Iniciar Sesión</button>
-				</div>
-			</form>
+        <!-- Auth status alerts -->
+        <div class="alert alert-success text-center" role="status" th:if="${param.registered}">
+            Registro exitoso. Ahora puedes iniciar sesión.
+        </div>
+        <div class="alert alert-danger text-center" role="alert" th:if="${param.error}">
+            ¡Usuario o Contraseña Inválidos!
+        </div>
+        <div class="av-notice text-center mb-3" role="status" th:if="${param.logout}">
+            ¡Sesión Cerrada Correctamente!
+        </div>
 
-			<div class="d-grid mt-2">
-				<a th:href="@{/}" class="btn btn-secondary btn-info"> Volver al
-					Inicio </a>
-			</div>
+        <form th:action="@{/login}" method="post">
+            <div class="mb-3">
+                <label for="username" class="form-label fw-semibold">Correo electrónico</label>
+                <input type="email"
+                       class="form-control"
+                       id="username"
+                       name="username"
+                       placeholder="correo@ejemplo.com"
+                       autocomplete="email"
+                       required>
+            </div>
+            <div class="mb-4">
+                <label for="password" class="form-label fw-semibold">Contraseña</label>
+                <input type="password"
+                       class="form-control"
+                       id="password"
+                       name="password"
+                       placeholder="Ingresa tu contraseña"
+                       autocomplete="current-password"
+                       required>
+            </div>
+            <div class="d-grid mb-3">
+                <button type="submit" class="btn btn-dark">Iniciar Sesión</button>
+            </div>
+        </form>
 
+        <div class="d-grid">
+            <a th:href="@{/}" class="btn btn-outline-dark">Volver al Inicio</a>
+        </div>
 
-		</div>
-	</div>
-	<!-- Bootstrap JS -->
-	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+        <div class="av-auth-switch">
+            <span>¿No tienes cuenta?</span>
+            <a th:href="@{/registration}" class="fw-semibold ms-1">Crear Cuenta</a>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

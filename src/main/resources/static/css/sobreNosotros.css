@@ -1,52 +1,45 @@
-body {
-	font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-	margin: 0;
-	padding: 0;
-	height: 100vh;
+/* About Us page styles (consumes theme.css tokens) */
+
+.av-page-title {
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  font-weight: 700;
+  color: var(--av-black);
 }
 
-.bg-teal {
-	background-color: rgb(0, 0, 0);
+.av-lead {
+  max-width: 60ch;
 }
-
 
 .section-title {
-	background-color: #80ffff;
-	padding: 5px 10px;
-	font-weight: bold;
-	display: inline-block;
-	border-bottom: solid;
-	margin-bottom: 15px;
+  display: inline-block;
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  font-weight: 700;
+  color: var(--av-black);
+  padding-bottom: 0.4rem;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid var(--av-green);
 }
 
-.logo-img {
-	height: 60px;
-	width: 60px;
+.av-story-block {
+  background-color: var(--av-white);
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-md);
+  box-shadow: var(--av-shadow-sm);
+  padding: clamp(1.25rem, 3vw, 2.25rem);
 }
 
-.fotoHistoria{
-	width: 70%;
-}
-.cuadroHistoria{
-	padding-left: 5%; 
-}
-
-.fotoMision{
-	width: 70%;
-}
-.cuadroMision{
-	padding-left: 5%; 
+.av-story-copy {
+  max-width: 65ch;
+  color: var(--av-ink-secondary);
+  line-height: 1.65;
 }
 
-.fotoVision{
-	width: 65%;
-}
-
-.contact-info {
-	margin: 0.5rem 0;
-}
-
-.social-icon {
-	font-size: 1.2rem;
-	margin: 0 0.3rem;
+.av-story-img {
+  width: 100%;
+  max-width: 28rem;
+  max-height: 22rem;
+  object-fit: cover;
+  border-radius: var(--av-radius-md);
+  border: 1px solid var(--av-border);
+  box-shadow: var(--av-shadow-sm);
 }

@@ -1,38 +1,30 @@
+/* Checkout payment page styles (consumes theme.css tokens) */
+
 .is-invalid {
-	border-color: #dc3545 !important;
+  border-color: var(--av-red) !important;
 }
 
 .error-mensaje {
-	color: #dc3545;
-	font-size: 0.875rem;
-	margin-top: 0.25rem;
+  color: var(--av-red);
+  font-size: 0.875rem;
+  margin-top: 0.25rem;
 }
 
 .product-image {
-	width: 50px;
-	height: 50px;
-	object-fit: cover;
-	border-radius: 5px;
-	margin-right: 10px;
-}
-.product-image {
-	width: 60px;
-	height: 60px;
-	object-fit: contain;
-	margin-right: 15px;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  border-radius: var(--av-radius-sm);
+  background-color: var(--av-surface);
+  border: 1px solid var(--av-border);
+  margin-right: 0.85rem;
+  flex-shrink: 0;
 }
 
 .summary-card {
-	border: 1px solid #dee2e6;
-	border-radius: 5px;
-	padding: 20px;
-	margin-bottom: 20px;
-}
-
-footer {
-	background-color: rgb(0, 0, 0);
-	color: rgb(255, 255, 255);
-	text-align: center;
-	padding: 10px 0;
-	margin-top: auto;
+  background-color: var(--av-white);
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-md);
+  box-shadow: var(--av-shadow-sm);
+  padding: 1.5rem;
 }

@@ -1,432 +1,95 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-	xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head>
-<meta charset="UTF-8">
-<title>Menú</title>
-<link rel="icon" href="/images/logo_avenida-rivera.ico">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" integrity="sha384-CK2SzKma4jA5H/MXDUU7i1TqZlCFaD4T01vtyDFvPlD97JQyS+IsSh1nI2EFbpyk" crossorigin="anonymous" referrerpolicy="no-referrer">
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<!-- mis css y js -->
-<link rel="stylesheet" th:href="@{/css/producto.css}">
-<script th:src="@{/js/carrito.js}"></script>
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Menú — Restaurante Avenida Rivera', '/css/producto.css')}"></head>
+<body>
 
-</head>
-<body class="d-flex flex-column min-vh-100">
-	<header
-		class="bg-teal d-flex justify-content-between align-items-center px-4 py-2">
-		<div class="d-flex align-items-center">
-			<img src="/images/logo_avenida-rivera.ico"
-				alt="Logo del Restaurante Avenida Rivera" width="50" height="50"
-				class="me-3">
-			<h1 class="text-white fs-4">Restaurante Avenida Rivera</h1>
-		</div>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
+<div th:replace="~{fragments/layout :: publicHeader('productos', true)}"></div>
 
-		<div class="d-flex align-items-center">
-			<div sec:authorize="isAuthenticated()" class="me-3">
-				<div class="dropdown">
-					<button class="btn btn-success dropdown-toggle" type="button"
-						id="userDropdown" data-bs-toggle="dropdown">
-						<span th:text="${#authentication.principal instanceof T(com.proyectoUltimo.Proyecto.service.CustomUserDetail) ? #authentication.principal.fullname : #authentication.name}"></span>
-					</button>
-					<ul class="dropdown-menu dropdown-menu-end">
-						<li sec:authorize="hasAuthority('ADMIN')">
-							<a class="dropdown-item" th:href="@{/admin}">Panel Admin</a>
-						</li>
-						<li sec:authorize="hasAuthority('USER')">
-							<a class="dropdown-item" th:href="@{/user}">Mi Cuenta</a>
-						</li>
-						<li><hr class="dropdown-divider"></li>
-						<li>
-							<form th:action="@{/logout}" method="post">
-								<button class="dropdown-item" type="submit">Cerrar
-									sesión</button>
-							</form>
-						</li>
-					</ul>
-				</div>
-			</div>
+<main id="main-content" class="py-4 py-md-5">
+    <!-- Notice for anonymous visitors -->
+    <div sec:authorize="isAnonymous()" class="container mb-4">
+        <div class="form-container">
+            <div class="form-box">
+                <div class="av-notice d-flex flex-wrap align-items-center justify-content-between gap-3" role="note">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-info-circle-fill av-icon-accent flex-shrink-0" aria-hidden="true"></i>
+                        <span>Debe de iniciar sesión para poder realizar un pedido.</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <a th:href="@{/login}" class="btn btn-dark btn-sm">Inicio de sesión</a>
+                        <a th:href="@{/registration}" class="btn btn-success btn-sm">Crear Cuenta</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-			<!-- boton carrito -->
-			<button class="btn btn-warning position-relative" type="button"
-				data-bs-toggle="offcanvas" data-bs-target="#offcanvasCart"
-				aria-controls="offcanvasCart">
-				<i class="fas fa-shopping-cart"></i> Carrito <span
-					class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
-					id="contador-carrito"> 0 </span>
-			</button>
+    <!-- Menu categories -->
+    <div class="container">
+        <header class="text-center mb-4">
+            <h1 class="av-page-title mb-2">Nuestra Carta</h1>
+            <p class="p_inicioMenu text-body-secondary mx-auto mb-0">
+                Echa un vistazo a nuestra gran carta y sus deliciosos platos
+            </p>
+        </header>
 
-			<div sec:authorize="isAnonymous()" class="ms-2">
-				<a th:href="@{/registration}" class="btn btn-info me-2">Crear Cuenta</a> <a
-					th:href="@{/login}" class="btn btn-light">Inicio de sesión</a>
-			</div>
-		</div>
-	</header>
+        <div class="accordion mb-5" id="accordionExample">
+            <div th:replace="~{fragments/menu-category :: categoryAccordion('collapseEntradas', 'Entradas', 'bi bi-egg-fried', 'Entradas', ${products})}"></div>
+            <div th:replace="~{fragments/menu-category :: categoryAccordion('collapsePollos', 'Pollos', 'bi bi-fire', 'Pollos', ${products})}"></div>
+            <div th:replace="~{fragments/menu-category :: categoryAccordion('collapseArroces', 'Arroces', 'bi bi-bowl-hot', 'Arroces', ${products})}"></div>
+            <div th:replace="~{fragments/menu-category :: categoryAccordion('collapseCarnes', 'Carnes', 'bi bi-award', 'Carnes', ${products})}"></div>
+            <div th:replace="~{fragments/menu-category :: categoryAccordion('collapseCazuelas', 'Cazuelas', 'bi bi-cup-hot', 'Cazuelas', ${products})}"></div>
+            <div th:replace="~{fragments/menu-category :: categoryAccordion('collapsePescados', 'Pescados', 'bi bi-water', 'Pescados', ${products})}"></div>
+        </div>
+    </div>
 
-	<!-- barra de navegacion -->
-	<nav class="navbar navbar-expand-lg navbar-light bg-light">
-		<div class="container-fluid justify-content-center">
-			<ul class="navbar-nav">
-				<li class="nav-item"><a class="nav-link text-black" href="/">Inicio</a></li>
-				<li class="nav-item"><a class="nav-link text-black"
-					href="/producto">Productos</a></li>
-				<li class="nav-item"><a class="nav-link text-black"
-					href="/sobreNosotros">Sobre Nosotros</a></li>
-				<li class="nav-item"><a class="nav-link text-black"
-					href="/ubicacion">Ubicación</a></li>
-			</ul>
-		</div>
-	</nav>
-	<!-- mensaje para hacerle saber al user que debe de iniciar sesion o crear cuenta -->
-	<main class="flex-grow-1">
-		<div class="form-container">
-			<div class="form-box">
-				<div class="container">
-					<div sec:authorize="isAnonymous()">
-						<div class="alert alert-warning text-center">
-							<span>Debe de iniciar sesión para poder realizar un
-								pedido.</span>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
+    <!-- Cart Offcanvas -->
+    <div class="offcanvas offcanvas-end offcanvas-cart" tabindex="-1"
+         id="offcanvasCart" aria-labelledby="offcanvasCartLabel">
+        <div class="offcanvas-header border-bottom">
+            <h2 class="offcanvas-title h5 d-flex align-items-center gap-2 mb-0" id="offcanvasCartLabel">
+                <i class="bi bi-cart3 av-icon-accent" aria-hidden="true"></i>
+                <span>Tu Carrito</span>
+            </h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Cerrar carrito"></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column">
+            <!-- Persistent empty state outside #lista-carrito -->
+            <div class="text-center py-4" id="carrito-vacio">
+                <i class="bi bi-cart3 display-5 text-body-secondary d-block mb-3" aria-hidden="true"></i>
+                <p class="text-body-secondary mb-0">Tu carrito está vacío</p>
+            </div>
+            <div id="lista-carrito" class="mb-3"></div>
 
-		<!-- productos organizados por categorías-->
-		<div class="container mt-4">
-			<div class="container">
-				<h2 class="titulos_secciones">Nuestra Carta</h2>
-				<p class="p_inicioMenu">Echa un vistazo a nuestra gran carta y
-					sus deliciosos platos</p>
-			</div>
+            <!-- Order summary -->
+            <div class="border-top pt-3 mt-auto">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Subtotal:</span>
+                    <span id="subtotal-carrito">$0</span>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span>Envío:</span>
+                    <span id="envio-carrito">$0</span>
+                </div>
+                <div class="d-flex justify-content-between fw-bold fs-5">
+                    <span>Total:</span>
+                    <span id="total-carrito">$0</span>
+                </div>
+                <button type="button"
+                        class="btn btn-success w-100 mt-3 d-inline-flex align-items-center justify-content-center gap-2"
+                        id="btn-pagar" disabled>
+                    <i class="bi bi-credit-card" aria-hidden="true"></i>
+                    <span>Proceder al Pago</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</main>
 
-			<div class="accordion mb-5" id="accordionExample">
-				<div class="accordion-item">
-					<h2 class="accordion-header">
-						<button class="accordion-button collapsed fs-4 fw-semibold" type="button"
-							data-bs-toggle="collapse" data-bs-target="#collapseOne"
-							aria-expanded="false" aria-controls="collapseOne">Entradas</button>
-					</h2>
-					<div id="collapseOne" class="accordion-collapse collapse"
-						data-bs-parent="#accordionExample">
-						<div class="accordion-body">
-							<div class="row">
-								<div th:each="product : ${products}" class="col-md-4 mb-4"
-									th:if="${product.category == 'Entradas'}">
-									<div class="card h-100">
-										<img th:src="@{${product.imageFileName}}"
-											th:alt="${product.name}" class="card-img-top"
-											style="height: 200px; object-fit: contain;">
-										<div class="card-body d-flex flex-column">
-											<h5 class="card-title" th:text="${product.name}"></h5>
-											<p class="card-text">
-												<strong>Precio:</strong> $<span th:text="${#numbers.formatDecimal(product.price, 1, 2)}"></span><br>
-												<strong>Categoría:</strong> <span
-													th:text="${product.category}"></span><br> <strong>Descripción:</strong>
-												<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
-												<span th:text="${product.quantity != null ? product.quantity : 0}"></span>
-											</p>
-
-											<button type="button" class="btn btn-primary mt-auto agregar-carrito"
-												th:disabled="${product.quantity == null or product.quantity <= 0}"
-												th:data-id="${product.id}" th:data-name="${product.name}"
-												th:data-price="${product.price}"
-												th:data-image="@{${product.imageFileName}}"
-												th:data-quantity="${product.quantity != null ? product.quantity : 0}">
-												<i class="fas fa-cart-plus" aria-hidden="true"></i>
-												<span th:text="${product.quantity == null or product.quantity <= 0 ? 'Agotado' : 'Agregar al carro'}"></span>
-											</button>
-										</div>
-									</div>
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
-
-				<div class="accordion-item">
-					<h2 class="accordion-header">
-						<button class="accordion-button collapsed fs-4 fw-semibold" type="button"
-							data-bs-toggle="collapse" data-bs-target="#collapseTwo"
-							aria-expanded="false" aria-controls="collapseTwo">Pollos</button>
-					</h2>
-					<div id="collapseTwo" class="accordion-collapse collapse"
-						data-bs-parent="#accordionExample">
-						<div class="accordion-body">
-							<div class="row">
-								<div th:each="product : ${products}" class="col-md-4 mb-4"
-									th:if="${product.category == 'Pollos'}">
-									<div class="card h-100">
-										<img th:src="@{${product.imageFileName}}"
-											th:alt="${product.name}" class="card-img-top"
-											style="height: 200px; object-fit: contain;">
-										<div class="card-body d-flex flex-column">
-											<h5 class="card-title" th:text="${product.name}"></h5>
-											<p class="card-text">
-												<strong>Precio:</strong> $<span th:text="${#numbers.formatDecimal(product.price, 1, 2)}"></span><br>
-												<strong>Categoría:</strong> <span
-													th:text="${product.category}"></span><br> <strong>Descripción:</strong>
-												<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
-												<span th:text="${product.quantity != null ? product.quantity : 0}"></span>
-											</p>
-											<button type="button" class="btn btn-primary mt-auto agregar-carrito"
-												th:disabled="${product.quantity == null or product.quantity <= 0}"
-												th:data-id="${product.id}" th:data-name="${product.name}"
-												th:data-price="${product.price}"
-												th:data-image="@{${product.imageFileName}}"
-												th:data-quantity="${product.quantity != null ? product.quantity : 0}">
-												<i class="fas fa-cart-plus" aria-hidden="true"></i>
-												<span th:text="${product.quantity == null or product.quantity <= 0 ? 'Agotado' : 'Agregar al carro'}"></span>
-											</button>
-										</div>
-									</div>
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
-
-				<div class="accordion-item">
-					<h2 class="accordion-header">
-						<button class="accordion-button collapsed fs-4 fw-semibold" type="button"
-							data-bs-toggle="collapse" data-bs-target="#collapseThree"
-							aria-expanded="false" aria-controls="collapseThree">Arroces</button>
-					</h2>
-					<div id="collapseThree" class="accordion-collapse collapse"
-						data-bs-parent="#accordionExample">
-						<div class="accordion-body">
-							<div class="row">
-								<div th:each="product : ${products}" class="col-md-4 mb-4"
-									th:if="${product.category == 'Arroces'}">
-									<div class="card h-100">
-										<img th:src="@{${product.imageFileName}}"
-											th:alt="${product.name}" class="card-img-top"
-											style="height: 200px; object-fit: contain;">
-										<div class="card-body d-flex flex-column">
-											<h5 class="card-title" th:text="${product.name}"></h5>
-											<p class="card-text">
-												<strong>Precio:</strong> $<span th:text="${#numbers.formatDecimal(product.price, 1, 2)}"></span><br>
-												<strong>Categoría:</strong> <span
-													th:text="${product.category}"></span><br> <strong>Descripción:</strong>
-												<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
-												<span th:text="${product.quantity != null ? product.quantity : 0}"></span>
-											</p>
-
-											<button type="button" class="btn btn-primary mt-auto agregar-carrito"
-												th:disabled="${product.quantity == null or product.quantity <= 0}"
-												th:data-id="${product.id}" th:data-name="${product.name}"
-												th:data-price="${product.price}"
-												th:data-image="@{${product.imageFileName}}"
-												th:data-quantity="${product.quantity != null ? product.quantity : 0}">
-												<i class="fas fa-cart-plus" aria-hidden="true"></i>
-												<span th:text="${product.quantity == null or product.quantity <= 0 ? 'Agotado' : 'Agregar al carro'}"></span>
-											</button>
-										</div>
-									</div>
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
-
-				<div class="accordion-item">
-					<h2 class="accordion-header">
-						<button class="accordion-button collapsed fs-4 fw-semibold" type="button"
-							data-bs-toggle="collapse" data-bs-target="#collapseFour"
-							aria-expanded="false" aria-controls="collapseFour">Carnes</button>
-					</h2>
-					<div id="collapseFour" class="accordion-collapse collapse"
-						data-bs-parent="#accordionExample">
-						<div class="accordion-body">
-							<div class="row">
-								<div th:each="product : ${products}" class="col-md-4 mb-4"
-									th:if="${product.category == 'Carnes'}">
-									<div class="card h-100">
-										<img th:src="@{${product.imageFileName}}"
-											th:alt="${product.name}" class="card-img-top"
-											style="height: 200px; object-fit: contain;">
-										<div class="card-body d-flex flex-column">
-											<h5 class="card-title" th:text="${product.name}"></h5>
-											<p class="card-text">
-												<strong>Precio:</strong> $<span th:text="${#numbers.formatDecimal(product.price, 1, 2)}"></span><br>
-												<strong>Categoría:</strong> <span
-													th:text="${product.category}"></span><br> <strong>Descripción:</strong>
-												<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
-												<span th:text="${product.quantity != null ? product.quantity : 0}"></span>
-											</p>
-
-											<button type="button" class="btn btn-primary mt-auto agregar-carrito"
-												th:disabled="${product.quantity == null or product.quantity <= 0}"
-												th:data-id="${product.id}" th:data-name="${product.name}"
-												th:data-price="${product.price}"
-												th:data-image="@{${product.imageFileName}}"
-												th:data-quantity="${product.quantity != null ? product.quantity : 0}">
-												<i class="fas fa-cart-plus" aria-hidden="true"></i>
-												<span th:text="${product.quantity == null or product.quantity <= 0 ? 'Agotado' : 'Agregar al carro'}"></span>
-											</button>
-										</div>
-									</div>
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
-
-				<div class="accordion-item">
-					<h2 class="accordion-header">
-						<button class="accordion-button collapsed fs-4 fw-semibold" type="button"
-							data-bs-toggle="collapse" data-bs-target="#collapseFive"
-							aria-expanded="false" aria-controls="collapseFive">Cazuelas</button>
-					</h2>
-					<div id="collapseFive" class="accordion-collapse collapse"
-						data-bs-parent="#accordionExample">
-						<div class="accordion-body">
-							<div class="row">
-								<div th:each="product : ${products}" class="col-md-4 mb-4"
-									th:if="${product.category == 'Cazuelas'}">
-									<div class="card h-100">
-										<img th:src="@{${product.imageFileName}}"
-											th:alt="${product.name}" class="card-img-top"
-											style="height: 200px; object-fit: contain;">
-										<div class="card-body d-flex flex-column">
-											<h5 class="card-title" th:text="${product.name}"></h5>
-											<p class="card-text">
-												<strong>Precio:</strong> $<span th:text="${#numbers.formatDecimal(product.price, 1, 2)}"></span><br>
-												<strong>Categoría:</strong> <span
-													th:text="${product.category}"></span><br> <strong>Descripción:</strong>
-												<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
-												<span th:text="${product.quantity != null ? product.quantity : 0}"></span>
-											</p>
-
-											<button type="button" class="btn btn-primary mt-auto agregar-carrito"
-												th:disabled="${product.quantity == null or product.quantity <= 0}"
-												th:data-id="${product.id}" th:data-name="${product.name}"
-												th:data-price="${product.price}"
-												th:data-image="@{${product.imageFileName}}"
-												th:data-quantity="${product.quantity != null ? product.quantity : 0}">
-												<i class="fas fa-cart-plus" aria-hidden="true"></i>
-												<span th:text="${product.quantity == null or product.quantity <= 0 ? 'Agotado' : 'Agregar al carro'}"></span>
-											</button>
-										</div>
-									</div>
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
-
-				<div class="accordion-item">
-					<h2 class="accordion-header">
-						<button class="accordion-button collapsed fs-4 fw-semibold" type="button"
-							data-bs-toggle="collapse" data-bs-target="#collapseSix"
-							aria-expanded="false" aria-controls="collapseSix">Pescados</button>
-					</h2>
-					<div id="collapseSix" class="accordion-collapse collapse"
-						data-bs-parent="#accordionExample">
-						<div class="accordion-body">
-							<div class="row">
-								<div th:each="product : ${products}" class="col-md-4 mb-4"
-									th:if="${product.category == 'Pescados'}">
-									<div class="card h-100">
-										<img th:src="@{${product.imageFileName}}"
-											th:alt="${product.name}" class="card-img-top"
-											style="height: 200px; object-fit: contain;">
-										<div class="card-body d-flex flex-column">
-											<h5 class="card-title" th:text="${product.name}"></h5>
-											<p class="card-text">
-												<strong>Precio:</strong> $<span th:text="${#numbers.formatDecimal(product.price, 1, 2)}"></span><br>
-												<strong>Categoría:</strong> <span
-													th:text="${product.category}"></span><br> <strong>Descripción:</strong>
-												<span th:text="${product.description}"></span><br> <strong>Disponibles:</strong>
-												<span th:text="${product.quantity != null ? product.quantity : 0}"></span>
-											</p>
-
-											<button type="button" class="btn btn-primary mt-auto agregar-carrito"
-												th:disabled="${product.quantity == null or product.quantity <= 0}"
-												th:data-id="${product.id}" th:data-name="${product.name}"
-												th:data-price="${product.price}"
-												th:data-image="@{${product.imageFileName}}"
-												th:data-quantity="${product.quantity != null ? product.quantity : 0}">
-												<i class="fas fa-cart-plus" aria-hidden="true"></i>
-												<span th:text="${product.quantity == null or product.quantity <= 0 ? 'Agotado' : 'Agregar al carro'}"></span>
-											</button>
-										</div>
-									</div>
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-
-		<div class="offcanvas offcanvas-end offcanvas-cart" tabindex="-1"
-			id="offcanvasCart" aria-labelledby="offcanvasCartLabel">
-			<div class="offcanvas-header bg-light">
-				<h5 class="offcanvas-title" id="offcanvasCartLabel">
-					<i class="fas fa-shopping-cart"></i> Tu Carrito
-				</h5>
-				<button type="button" class="btn-close" data-bs-dismiss="offcanvas"
-					aria-label="Close"></button>
-			</div>
-			<div class="offcanvas-body">
-				<!-- Mensaje persistente fuera de #lista-carrito -->
-				<div class="text-center py-4" id="carrito-vacio">
-					<i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
-					<p class="text-muted">Tu carrito está vacío</p>
-				</div>
-				<div id="lista-carrito" class="mb-3"></div>
-				<!-- Resumen del pedido -->
-				<div class="border-top pt-3">
-					<div class="d-flex justify-content-between mb-2">
-						<span>Subtotal:</span> <span id="subtotal-carrito">$0.00</span>
-					</div>
-					<div class="d-flex justify-content-between mb-3">
-						<span>Envío:</span> <span id="envio-carrito">$0.00</span>
-					</div>
-					<div class="d-flex justify-content-between fw-bold fs-5">
-						<span>Total:</span> <span id="total-carrito">$0.00</span>
-					</div>
-					<!-- Botón para pagar -->
-					<button type="button" class="btn btn-primary w-100 mt-3" id="btn-pagar" disabled>
-						<i class="fas fa-credit-card"></i> Proceder al Pago
-					</button>
-
-				</div>
-			</div>
-		</div>
-	</main>
-
-	<!-- footer-->
-	<footer class="bg-dark text-light pt-5">
-		<div class="container px-5">
-			<div class="row">
-				<div class="col-6 col-lg-6">
-					<h3 class="fw-bold">Restaurante Avenida Rivera</h3>
-					<p class="pt-2">KM 4 en Vía Rivera Bajo Pedregal</p>
-				</div>
-				<div class="col-6 col-lg-3 text-lg-end">
-					<h4>Síguenos en Redes</h4>
-					<div class="social-media pt-2">
-						<a
-							href="https://www.facebook.com/share/17JyZfKmAQ/?mibextid=wwXIfr"
-							target="_blank" rel="noopener noreferrer" class="text-light fs-2 me-3"><i
-							class="bi bi-facebook"></i></a> <a
-							href="https://www.instagram.com/restauranteavenidarivera?igsh=OXE3eXB4OGd6Z21s"
-							target="_blank" rel="noopener noreferrer" class="text-light fs-2 me-3"><i
-							class="bi bi-instagram"></i></a> <a
-							href="https://www.tiktok.com/@gabriel.avenida8?_t=ZS-90O8O9TjMMU&_r=1"
-							target="_blank" rel="noopener noreferrer" class="text-light fs-2"><i
-							class="bi bi-tiktok"></i></a>
-					</div>
-				</div>
-			</div>
-			<hr>
-			<div class="d-sm-flex justify-content-between py-1">
-				<p>2025 © Restaurante Avenida Rivera.</p>
-			</div>
-		</div>
-	</footer>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: toastRegion}"></div>
+<script th:src="@{/js/carrito.js}" defer></script>
 </body>
 </html>

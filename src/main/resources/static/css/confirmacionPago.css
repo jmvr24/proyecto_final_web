@@ -1,7 +1,12 @@
-footer {
-	background-color: rgb(0, 0, 0);
-	color: rgb(255, 255, 255);
-	text-align: center;
-	padding: 10px 0;
-	margin-top: auto;
+/* Order confirmation page styles (consumes theme.css tokens) */
+
+.av-confirm-card {
+  max-width: 56rem;
+  margin-inline: auto;
+}
+
+.av-confirm-header {
+  background-color: var(--av-green);
+  color: var(--av-white);
+  border-bottom: 1px solid var(--av-green-hover);
 }

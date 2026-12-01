@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     const ALLOWED_PAYMENT_METHODS = new Set([
         'SIMULADO_TARJETA',
         'SIMULADO_PSE',
@@ -6,6 +6,19 @@ document.addEventListener('DOMContentLoaded', function() {
     ]);
     const FALLBACK_IMAGE = '/images/logo_avenida-rivera.ico';
     const SHIPPING_FEE = 5000;
+
+    function formatCop(value) {
+        if (window.AvenidaUI && typeof window.AvenidaUI.formatCop === 'function') {
+            return window.AvenidaUI.formatCop(value);
+        }
+        const numeric = Number(value);
+        if (!Number.isFinite(numeric)) {
+            return '$0';
+        }
+        const rounded = Math.round(numeric);
+        const sign = rounded < 0 ? '-' : '';
+        return sign + '$' + Math.abs(rounded).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
 
     const listaProductos = document.getElementById('lista-productos');
     const subtotalPagar = document.getElementById('subtotal-pagar');
@@ -126,13 +139,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (carrito.length === 0) {
             const emptyMsg = document.createElement('p');
-            emptyMsg.className = 'text-center text-muted mb-0';
+            emptyMsg.className = 'text-center text-body-secondary mb-0';
             emptyMsg.textContent = 'Tu carrito está vacío';
             listaProductos.appendChild(emptyMsg);
         } else {
             const fragment = document.createDocumentFragment();
 
-            carrito.forEach(function(item) {
+            carrito.forEach(function (item) {
                 const precio = Number(item && item.precio);
                 const cantidad = Number(item && item.cantidad);
                 const precioValido = Number.isFinite(precio) && precio >= 0 ? precio : 0;
@@ -151,7 +164,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 listItem.className = 'list-group-item';
 
                 const row = document.createElement('div');
-                row.className = 'd-flex justify-content-between align-items-center';
+                row.className = 'd-flex justify-content-between align-items-center gap-2';
 
                 const leftGroup = document.createElement('div');
                 leftGroup.className = 'd-flex align-items-center';
@@ -163,12 +176,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 const details = document.createElement('div');
 
-                const title = document.createElement('h6');
-                title.className = 'mb-1';
+                const title = document.createElement('p');
+                title.className = 'fw-semibold mb-1';
                 title.textContent = nombre;
 
                 const qtyText = document.createElement('small');
-                qtyText.className = 'text-muted';
+                qtyText.className = 'text-body-secondary';
                 qtyText.textContent = 'Cantidad: ' + cantidadValida;
 
                 details.appendChild(title);
@@ -178,7 +191,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 leftGroup.appendChild(details);
 
                 const priceSpan = document.createElement('span');
-                priceSpan.textContent = '$' + subtotalItem.toFixed(2);
+                priceSpan.className = 'av-price flex-shrink-0';
+                priceSpan.textContent = formatCop(subtotalItem);
 
                 row.appendChild(leftGroup);
                 row.appendChild(priceSpan);
@@ -192,13 +206,13 @@ document.addEventListener('DOMContentLoaded', function() {
         const shipping = itemsValidos > 0 ? SHIPPING_FEE : 0;
         const total = subtotal + shipping;
         if (subtotalPagar) {
-            subtotalPagar.textContent = '$' + subtotal.toFixed(2);
+            subtotalPagar.textContent = formatCop(subtotal);
         }
         if (envioPagar) {
-            envioPagar.textContent = '$' + shipping.toFixed(2);
+            envioPagar.textContent = formatCop(shipping);
         }
         if (totalPagar) {
-            totalPagar.textContent = '$' + total.toFixed(2);
+            totalPagar.textContent = formatCop(total);
         }
     }
 
@@ -227,16 +241,16 @@ document.addEventListener('DOMContentLoaded', function() {
         { field: country, maxLen: 100, message: 'El país es obligatorio' }
     ];
 
-    requiredTextFields.forEach(function(entry) {
+    requiredTextFields.forEach(function (entry) {
         if (!entry.field) {
             return;
         }
-        entry.field.addEventListener('input', function() {
+        entry.field.addEventListener('input', function () {
             if (validarTextoObligatorio(entry.field.value, entry.maxLen)) {
                 limpiarError(entry.field);
             }
         });
-        entry.field.addEventListener('blur', function() {
+        entry.field.addEventListener('blur', function () {
             if (!validarTextoObligatorio(entry.field.value, entry.maxLen)) {
                 mostrarError(entry.field, entry.message);
             } else {
@@ -246,14 +260,14 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     if (postalCode) {
-        postalCode.addEventListener('input', function(event) {
+        postalCode.addEventListener('input', function (event) {
             const digitsOnly = event.target.value.replace(/\D/g, '').substring(0, 10);
             event.target.value = digitsOnly;
             if (validarCodigoPostal(digitsOnly)) {
                 limpiarError(postalCode);
             }
         });
-        postalCode.addEventListener('blur', function() {
+        postalCode.addEventListener('blur', function () {
             if (!validarCodigoPostal(postalCode.value)) {
                 mostrarError(postalCode, 'Código postal inválido (4 a 10 dígitos)');
             } else {
@@ -263,7 +277,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     if (paymentMethod) {
-        paymentMethod.addEventListener('change', function() {
+        paymentMethod.addEventListener('change', function () {
             if (validarMetodoPago(paymentMethod.value)) {
                 limpiarError(paymentMethod);
             } else {
@@ -272,7 +286,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    formularioPago.addEventListener('submit', function(event) {
+    formularioPago.addEventListener('submit', function (event) {
         limpiarErrorGeneral();
 
         const carritoActual = leerCarrito();
@@ -293,7 +307,7 @@ document.addEventListener('DOMContentLoaded', function() {
             limpiarError(paymentMethod);
         }
 
-        requiredTextFields.forEach(function(entry) {
+        requiredTextFields.forEach(function (entry) {
             if (!entry.field) {
                 return;
             }

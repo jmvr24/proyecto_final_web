@@ -2,6 +2,25 @@ document.addEventListener('DOMContentLoaded', function () {
     const FALLBACK_IMAGE = '/images/logo_avenida-rivera.ico';
     const SHIPPING_FEE = 5000;
 
+    function formatCop(value) {
+        if (window.AvenidaUI && typeof window.AvenidaUI.formatCop === 'function') {
+            return window.AvenidaUI.formatCop(value);
+        }
+        const numeric = Number(value);
+        if (!Number.isFinite(numeric)) {
+            return '$0';
+        }
+        const rounded = Math.round(numeric);
+        const sign = rounded < 0 ? '-' : '';
+        return sign + '$' + Math.abs(rounded).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function notifyUser(message, variant) {
+        if (window.AvenidaUI && typeof window.AvenidaUI.notify === 'function') {
+            window.AvenidaUI.notify(message, variant || 'danger');
+        }
+    }
+
     function loadCartFromSession() {
         try {
             const raw = sessionStorage.getItem('carrito');
@@ -79,13 +98,13 @@ document.addEventListener('DOMContentLoaded', function () {
         const total = subtotal + shipping;
 
         if (subtotalCarrito) {
-            subtotalCarrito.textContent = '$' + subtotal.toFixed(2);
+            subtotalCarrito.textContent = formatCop(subtotal);
         }
         if (envioCarrito) {
-            envioCarrito.textContent = '$' + shipping.toFixed(2);
+            envioCarrito.textContent = formatCop(shipping);
         }
         if (totalCarrito) {
-            totalCarrito.textContent = '$' + total.toFixed(2);
+            totalCarrito.textContent = formatCop(total);
         }
 
         guardarCarritoEnSesion();
@@ -97,13 +116,13 @@ document.addEventListener('DOMContentLoaded', function () {
         card.dataset.id = item.id;
 
         const cardBody = document.createElement('div');
-        cardBody.className = 'card-body';
+        cardBody.className = 'card-body p-3';
 
         const topRow = document.createElement('div');
-        topRow.className = 'd-flex justify-content-between';
+        topRow.className = 'd-flex justify-content-between align-items-start gap-2';
 
         const infoWrapper = document.createElement('div');
-        infoWrapper.className = 'd-flex';
+        infoWrapper.className = 'd-flex align-items-start';
 
         const img = document.createElement('img');
         img.src = sanitizeImageUrl(item.imagen);
@@ -112,28 +131,29 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const details = document.createElement('div');
 
-        const title = document.createElement('h6');
-        title.className = 'mb-1';
+        const title = document.createElement('p');
+        title.className = 'fw-semibold mb-1';
         title.textContent = item.nombre;
 
         const unitPrice = document.createElement('p');
-        unitPrice.className = 'mb-1';
-        unitPrice.textContent = '$' + item.precio.toFixed(2) + ' c/u';
+        unitPrice.className = 'av-price small mb-1';
+        unitPrice.textContent = formatCop(item.precio) + ' c/u';
 
         const stockInfo = document.createElement('small');
-        stockInfo.className = 'text-muted';
+        stockInfo.className = 'text-body-secondary';
         stockInfo.textContent = 'Disponibles: ' + item.disponibles;
 
         details.append(title, unitPrice, stockInfo);
         infoWrapper.append(img, details);
 
         const controls = document.createElement('div');
-        controls.className = 'd-flex align-items-center';
+        controls.className = 'd-flex align-items-center flex-shrink-0';
 
         const decreaseBtn = document.createElement('button');
         decreaseBtn.type = 'button';
-        decreaseBtn.className = 'btn btn-sm btn-outline-secondary quantity-control disminuir';
+        decreaseBtn.className = 'btn btn-sm btn-outline-dark quantity-control disminuir';
         decreaseBtn.dataset.id = item.id;
+        decreaseBtn.setAttribute('aria-label', 'Disminuir cantidad de ' + item.nombre);
         decreaseBtn.textContent = '-';
         decreaseBtn.addEventListener('click', function () {
             const found = carrito.find(entry => entry.id === item.id);
@@ -151,11 +171,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const qtyInput = document.createElement('input');
         qtyInput.type = 'number';
-        qtyInput.className = 'form-control quantity-input mx-1';
+        qtyInput.className = 'form-control form-control-sm quantity-input mx-1';
         qtyInput.value = String(item.cantidad);
         qtyInput.min = '1';
         qtyInput.max = String(item.disponibles);
         qtyInput.dataset.id = item.id;
+        qtyInput.setAttribute('aria-label', 'Cantidad de ' + item.nombre);
         qtyInput.addEventListener('change', function () {
             const cantidad = parseInt(this.value, 10);
             const found = carrito.find(entry => entry.id === item.id);
@@ -172,7 +193,7 @@ document.addEventListener('DOMContentLoaded', function () {
             } else {
                 found.cantidad = maxDisponible;
                 this.value = String(maxDisponible);
-                alert('No hay suficiente stock disponible');
+                notifyUser('No hay suficiente stock disponible', 'danger');
             }
 
             renderizarCarrito();
@@ -181,8 +202,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const increaseBtn = document.createElement('button');
         increaseBtn.type = 'button';
-        increaseBtn.className = 'btn btn-sm btn-outline-secondary quantity-control aumentar';
+        increaseBtn.className = 'btn btn-sm btn-outline-dark quantity-control aumentar';
         increaseBtn.dataset.id = item.id;
+        increaseBtn.setAttribute('aria-label', 'Aumentar cantidad de ' + item.nombre);
         increaseBtn.textContent = '+';
         increaseBtn.addEventListener('click', function () {
             const found = carrito.find(entry => entry.id === item.id);
@@ -192,7 +214,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (found.cantidad < found.disponibles) {
                 found.cantidad++;
             } else {
-                alert('No hay suficiente stock disponible');
+                notifyUser('No hay suficiente stock disponible', 'danger');
             }
             renderizarCarrito();
             actualizarCarrito();
@@ -222,7 +244,8 @@ document.addEventListener('DOMContentLoaded', function () {
         totalRow.className = 'text-end mt-2';
 
         const totalStrong = document.createElement('strong');
-        totalStrong.textContent = 'Total: $' + (item.precio * item.cantidad).toFixed(2);
+        totalStrong.className = 'av-price';
+        totalStrong.textContent = 'Total: ' + formatCop(item.precio * item.cantidad);
         totalRow.appendChild(totalStrong);
 
         cardBody.append(topRow, totalRow);
@@ -250,7 +273,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const disponibles = parseInt(this.getAttribute('data-quantity'), 10) || 0;
 
             if (!id || disponibles <= 0) {
-                alert('Este producto se encuentra agotado');
+                notifyUser('Este producto se encuentra agotado', 'danger');
                 return;
             }
 
@@ -261,7 +284,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (itemExistente.cantidad < disponibles) {
                     itemExistente.cantidad++;
                 } else {
-                    alert('No hay suficiente stock disponible');
+                    notifyUser('No hay suficiente stock disponible', 'danger');
                     return;
                 }
             } else {
@@ -289,7 +312,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (btnPagar) {
         btnPagar.addEventListener('click', function () {
             if (carrito.length === 0) {
-                alert('No hay productos en el carrito');
+                notifyUser('No hay productos en el carrito', 'danger');
                 return;
             }
 

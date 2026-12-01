@@ -1,94 +1,63 @@
-/* Colores personalizados */
-.bg-teal {
-  background-color: rgb(0, 0, 0);
+/* Menu catalog and cart offcanvas styles (consumes theme.css tokens) */
+
+.av-page-title {
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  font-weight: 700;
+  color: var(--av-black);
 }
 
-.bg-lightgreen {
-  background-color: #a6d66e;
+.p_inicioMenu {
+  max-width: 60ch;
 }
 
-/* Espacio del logo */
-.logo-placeholder {
-  width: 60px;
-  height: 60px;
-  background-color: #ffffff;
-  border: 2px solid #000;
-}
-
-.titulos_secciones{
-    text-align: center;
-    margin: 20px 0px 20px 0px;
-    font-size: 36px;
-    font-style: italic;
-    color: #333;
-}
-.p_inicioMenu{
-    text-align: center;
-}
-
-/*mensaje: no ha iniciado sesión*/
+/* Responsive notice wrapper for anonymous visitors */
 .form-container {
-	display: flex;
-	justify-content: center;
-	align-items: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 .form-box {
-	width: 100%;
-	max-width: 20%;
-	padding-top: 20px;
-}
-
-
-/* Cuadros de productos */
-.product-box {
   width: 100%;
-  padding-top: 75%; /* 4:3 ratio */
-  background-color: #ffffff;
-  border: 2px solid #000;
-  position: relative;
+  max-width: min(48rem, 100%);
 }
 
-.product-box::before,
-.product-box::after {
-  content: '';
-  position: absolute;
-  background-color: #000;
+/* Product catalog cards */
+.av-product-img {
+  height: 210px;
+  object-fit: contain;
+  background-color: var(--av-surface);
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--av-border);
 }
 
-.product-box::before {
-  width: 100%;
-  height: 2px;
-  top: 50%;
-  left: 0;
-  transform: rotate(45deg);
+/* Cart offcanvas controls */
+.offcanvas-cart {
+  background-color: var(--av-white);
+  color: var(--av-black);
 }
-
-.product-box::after {
-  width: 100%;
-  height: 2px;
-  top: 50%;
-  left: 0;
-  transform: rotate(-45deg);
-}
-
 
 .quantity-control {
-  width: 30px;
-  height: 30px;
-  display: flex;
+  min-width: 34px;
+  min-height: 34px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
 }
 
 .quantity-input {
-  width: 50px;
+  width: 56px;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .cart-item-img {
   width: 60px;
   height: 60px;
   object-fit: contain;
+  border-radius: var(--av-radius-sm);
+  background-color: var(--av-surface);
+  border: 1px solid var(--av-border);
+  flex-shrink: 0;
 }

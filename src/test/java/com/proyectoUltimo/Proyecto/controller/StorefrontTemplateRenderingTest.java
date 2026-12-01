@@ -1,4 +1,4 @@
-package com.proyectoUltimo.Proyecto.controller;
+﻿package com.proyectoUltimo.Proyecto.controller;
 
 import com.proyectoUltimo.Proyecto.configuration.SecurityConfig;
 import com.proyectoUltimo.Proyecto.model.Address;
@@ -106,7 +106,7 @@ class StorefrontTemplateRenderingTest {
                 .andExpect(content().string(containsString("data-image=\"/images/pollo.jpg\"")))
                 .andExpect(content().string(not(containsString("/images//images/"))))
                 .andExpect(content().string(containsString("Agotado")))
-                .andExpect(content().string(containsString("id=\"envio-carrito\">$0.00</span>")));
+                .andExpect(content().string(containsString("id=\"envio-carrito\">$0</span>")));
 
         mockMvc.perform(get("/sobreNosotros"))
                 .andExpect(status().isOk())
@@ -191,9 +191,9 @@ class StorefrontTemplateRenderingTest {
                         .with(user(new CustomUserDetail(buyer))))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/js/limpiarCarro.js")))
-                .andExpect(content().string(containsString("$50000.00")))
-                .andExpect(content().string(containsString("$5000.00")))
-                .andExpect(content().string(containsString("$55000.00")))
-                .andExpect(content().string(not(containsString("$60000.00"))));
+                .andExpect(content().string(containsString("$50.000")))
+                .andExpect(content().string(containsString("$5.000")))
+                .andExpect(content().string(containsString("$55.000")))
+                .andExpect(content().string(not(containsString("$60.000"))));
     }
 }
